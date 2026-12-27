@@ -20,6 +20,7 @@
 <style>
   :root { --ground: #0e1012; --panel: #16191c; --line: #2a2f34; --ink: #e9ebed; --soft: #9aa3ab; --mark: #ffd24a; --bad: #ff5d5d; --good: #63d297; }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ground); color: var(--ink); font: 14px/1.45 system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
   body { display: grid; grid-template-columns: 1fr 312px; }
   #stage { position: relative; overflow: hidden; }
@@ -50,7 +51,7 @@
   #marks { list-style: none; margin: 0; padding: 0; max-height: 26vh; overflow-y: auto; }
   #marks li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   #marks li button { flex: none; padding: 2px 8px; }
-  #marks a { color: var(--ink); text-decoration: none; cursor: pointer; flex: 1; }
+  #marks a { color: var(--ink); text-decoration: none; cursor: pointer; flex: 1; overflow-wrap: anywhere; }
   #marks a:hover { text-decoration: underline; }
   #marks small { color: var(--soft); }
   #badge { position: absolute; left: 14px; top: 12px; color: #14181b; background: #e8eaec; padding: 4px 10px; border-radius: 8px; font-weight: 600; pointer-events: none; display: none; }
@@ -90,10 +91,13 @@
   #keys dd { margin: 0; }
   #about a { color: var(--ink); }
   @media (max-width: 760px) {
-    body { grid-template-columns: 1fr; grid-template-rows: 58% 1fr; }
+    body { grid-template-columns: 1fr; grid-template-rows: 62% 1fr; }
     aside { border-left: 0; border-top: 1px solid var(--line); padding: 12px; }
     #answer { min-height: 0; }
     kbd, #keys { display: none; }
+    #flat canvas { height: 190px; }
+    #flat p { top: 46px; max-width: calc(100% - 28px); }
+    #hint { max-width: calc(100% - 130px); }
   }
 </style>
 </head>
@@ -212,6 +216,7 @@ let S = {
   effect: column => post("effect", { column }),
   quit: () => post("quit", {}),
   marks: async () => (await (await fetch("/marks")).json()).marks,
+  news: async () => (await fetch("/news")).json(),
   doubts: async () => (await fetch("/doubts")).json(),
   tears: async () => (await fetch("/tears")).json(),
   suggestions: async () => (await fetch("/suggestions")).json(),
@@ -855,22 +860,24 @@ function where(o, a, b, more) {  // between the two sheets of a question: where 
   return from.length && to.length ? [from.at(-1)[0], to[0][0]] : null;
 }
 function badge() {
-  const b = $("badge"); b.textContent = held ? "Before the last mark" : SHOW !== null ? `The numbers of ${WHO[SHOW]}. 1: ours` : ""; b.style.display = b.textContent ? "block" : "none";
+  const b = $("badge"); b.textContent = held ? "Before the last mark" : SHOW !== null ? `The numbers of ${WHO[SHOW]}${TOUCH || NARROW.matches ? "" : ". 1: ours"}` : ""; b.style.display = b.textContent ? "block" : "none";
 }
 
 // ---- drawing
-const X = x => (x - view.x) * view.s + C.clientWidth / 2, Y = y => (y - view.y) * view.s + C.clientHeight / 2;
-const back = e => { const r = C.getBoundingClientRect(); return [(e.clientX - r.left - r.width / 2) / view.s + view.x, (e.clientY - r.top - r.height / 2) / view.s + view.y]; };
+let MID = 0;  // height of the middle; on a narrow screen, where the strip hides much, that of the part that can be seen
+const middle = () => MID = (C.clientHeight - (NARROW.matches ? $("flat").offsetHeight : 0)) / 2;
+const X = x => (x - view.x) * view.s + C.clientWidth / 2, Y = y => (y - view.y) * view.s + MID;
+const back = e => { const r = C.getBoundingClientRect(); return [(e.clientX - r.left - r.width / 2) / view.s + view.x, (e.clientY - r.top - MID) / view.s + view.y]; };
 let asked = false;
 function draw() { if (!asked) { asked = true; requestAnimationFrame(paint); } }
 function paint() {
   asked = false;
-  const W = C.clientWidth, H = C.clientHeight, r = window.devicePixelRatio || 1;
+  const W = C.clientWidth, H = C.clientHeight, r = window.devicePixelRatio || 1; middle();
   if (C.width !== Math.round(W * r) || C.height !== Math.round(H * r)) { C.width = Math.round(W * r); C.height = Math.round(H * r); }
   G.setTransform(r, 0, 0, r, 0, 0); G.fillStyle = "#0e1012"; G.fillRect(0, 0, W, H);
   const all = A.tiles || A.levels, fit = Math.ceil(-Math.log2(view.s * r) - 0.35), best = all.find(l => l <= fit) ?? all[all.length - 1];
   for (const l of all.filter(l => l >= best && (A.tiles || l === all[0] || l === best))) {  // a coarse picture lies under the fine one until that has come
-    const f = 2 ** l, size = A.tile * f, x0 = view.x - W / 2 / view.s, y0 = view.y - H / 2 / view.s, x1 = view.x + W / 2 / view.s, y1 = view.y + H / 2 / view.s;
+    const f = 2 ** l, size = A.tile * f, x0 = view.x - W / 2 / view.s, y0 = view.y - MID / view.s, x1 = view.x + W / 2 / view.s, y1 = view.y + (H - MID) / view.s;
     G.imageSmoothingEnabled = view.s * r * f < 3;
     for (let row = Math.max(0, Math.floor(y0 / size)); row <= Math.min(y1, A.size[1]) / size; row++)
       for (let col = Math.max(0, Math.floor(x0 / size)); col <= Math.min(x1, A.size[2]) / size; col++) {
@@ -953,10 +960,11 @@ async function foresee() {  // what T would do: the part is taken over, looked a
 }
 const hurts = r => r && !r.gone && (r.torn > 100 || r.whole !== undefined && WHOLE.length && (r.whole ?? 0) < (WHOLE[0] ?? 0) + 0.02);  // it tears a sheet elsewhere, or ours is not more whole then
 function effect(r) {  // in words
-  if (r === undefined) return S.effect ? " What would T do? ..." : ""; if (r === null) return " There is too little of it in the frame.";
-  if (r.gone) return " T would move much: the search takes more than four seconds."; if (!r.changed) return " T would change nothing.";
+  const T = TOUCH || NARROW.matches ? "Taking it over" : "T";
+  if (r === undefined) return S.effect ? ` What would ${T === "T" ? "T do" : "taking it over do"}? ...` : ""; if (r === null) return " There is too little of it in the frame.";
+  if (r.gone) return ` ${T} would move much: the search takes more than four seconds.`; if (!r.changed) return ` ${T} would change nothing.`;
   const t = Math.abs(r.torn), pc = v => Math.round(100 * (v ?? 0)), dots = (n, less) => `${N(n)} ${less ? "fewer" : "more"}`;
-  return ` T would move ${N(r.moved ?? r.changed)} pieces of sheet. Of ours ${pc(r.whole)} % would be there, now ${pc(WHOLE[0])}. White dots: ${dots(t, r.torn < 0)}${r.torn > 100 ? ", so a sheet is torn elsewhere" : ""}.${r.red ? ` Red dots in this plane: ${dots(Math.abs(r.red), r.red < 0)}.` : ""}`;
+  return ` ${T} would move ${N(r.moved ?? r.changed)} pieces of sheet. Of ours ${pc(r.whole)} % would be there, now ${pc(WHOLE[0])}. White dots: ${dots(t, r.torn < 0)}${r.torn > 100 ? ", so a sheet is torn elsewhere" : ""}.${r.red ? ` Red dots in this plane: ${dots(Math.abs(r.red), r.red < 0)}.` : ""}`;
 }
 async function takeOver() {  // a part of the sheet as another unrolling has it becomes a mark
   if (BY === null || busy || !FL) return;
@@ -1184,6 +1192,13 @@ async function after(r, set = true) {  // the numbers have changed: the section,
   if (more) $("what").insertAdjacentHTML("beforeend", ` Red dots in this plane: ${N(Math.abs(more))} ${more < 0 ? "fewer" : "<b>more</b>"}.`);
   if (rings) $("what").insertAdjacentHTML("beforeend", " New dots here have a ring."); draw();
 }
+async function news() {  // something has come from the file of VC3D that is being watched, or has gone out of it
+  if (busy || trying) return; const r = await S.news().catch(() => null); if (!r || r.turn === A.news || busy) return;
+  busy = true; A.news = r.turn; core(r); await load(); const q = [r.came && `${r.came} in`, r.went && `${r.went} out`].filter(Boolean).join(", ");
+  $("time").textContent = r.seconds < 1 ? (1000 * r.seconds).toFixed(0) + " ms" : r.seconds.toFixed(1) + " s";
+  $("what").innerHTML = `<b></b>: ${q}. ` + (r.changed ? `<b>${N(r.changed)} pieces of sheet</b> have another number now.` : "No number had to change."); $("what").firstElementChild.textContent = r.file;
+  await after(r, false); busy = false;
+}
 async function change(d, on) {  // sets a mark (again) or takes it away
   await still(); const q = d.mark, r = await patient(on ? S.mark(q.m) : S.undo(q.k)); core(r); if (!r || r.gone) { if (r) tell(r, on ? q.m : null); return false; }
   q.k = on ? r.mark : null; last = null; tell(r, on ? q.m : null, on ? "Set again. " : "Mark taken away. "); if (q.e) { q.e.state = on ? "taken" : null; chips(); } await load(); await after(r, on); return true;
@@ -1219,12 +1234,14 @@ async function load() {
   marks.forEach((m, i) => {
     if (!m) return;
     const li = document.createElement("li"), a = document.createElement("a"), b = document.createElement("button"), p = m.points;
-    a.innerHTML = `${(m.name || "").startsWith("as ") ? `one sheet, ${m.name}` : m.parts ? `${m.name}, all the way round` : `${p.length} ${m.numbers ? "sheets" : "places, one sheet"}${m.all_round ? ", all the way round" : ""}`} <small>plane ${N(p[p.length >> 1][0])}</small>`;
+    const small = document.createElement("small"), name = (m.name || "").replace(/\.json\b/g, ""), many = `${p.length} ${m.numbers ? "sheets" : "places, one sheet"}${m.all_round ? ", all the way round" : ""}`;
+    a.textContent = name.startsWith("as ") ? `one sheet, ${name}` : m.parts ? `${name}, all the way round` : m.traced ? `fibre ${name}` : !m.source || !name ? many : p.length === 2 && name.includes(" and ") ? `link of ${name}` : `${name}: ${many}`;
+    small.textContent = ` plane ${N(p[p.length >> 1][0])}`; a.append(small);
     a.onclick = () => { view.x = p.reduce((s, q) => s + q[2], 0) / p.length; view.y = p.reduce((s, q) => s + q[1], 0) / p.length; view.s = Math.max(view.s, 1.5); go(p[0][0]); };
     b.textContent = "Remove"; b.onclick = () => undo(i); li.append(a, b); l.prepend(li);
   });
   const n = marks.filter(Boolean).length;
-  $("mh").textContent = n ? `Marks: ${n}` : "No marks yet"; $("undo").disabled = !done.length; $("was").disabled = !done.length && !undone.length;
+  $("mh").textContent = n ? `Marks: ${n}` : A.taken ? "No new marks yet" : "No marks yet"; $("undo").disabled = !done.length; $("was").disabled = !done.length && !undone.length;
 }
 function say() {
   $("set").disabled = points.length < 2; $("round").hidden = !miscount() && !(last && !points.length);
@@ -1272,7 +1289,7 @@ async function visit(q) {  // a place that the address of the page names: #plane
   view = { x: q[1], y: q[2], s: 3 }; ring = [q[0], q[2], q[1]]; go(q[0]); while (!P || !K || !B) await wait(40);
   const i = nearest(q[1], q[2], 40); if (i !== null && S.flat) lay([z, P.f[4 * i + 1], P.f[4 * i]]);
 }
-let guide = A.start && WHO.length ? `This sheet has holes. ${TOUCH ? `Below you can see it as ${WHO[0]} has it, and take the framed part over.` : `<b>2</b> shows it as ${WHO[0]} has it, <b>T</b> takes the framed part over, <b>S</b> saves the sheet for VC3D, <b>N</b> goes to the next doubtful place${(A.ideas || []).length ? ", <b>P</b> to one where another unrolling may help" : ""}.`}` : null;  // a page that begins at a place
+let guide = A.start && WHO.length ? `This sheet has holes. ${TOUCH ? `Tap “${WHO[0]}” below to see it as ${WHO[0]} has it, then “Take the framed part”.` : `<b>2</b> shows it as ${WHO[0]} has it, <b>T</b> takes the framed part over, <b>S</b> saves the sheet for VC3D, <b>N</b> goes to the next doubtful place${(A.ideas || []).length ? ", <b>P</b> to one where another unrolling may help" : ""}.`}` : null;  // a page that begins at a place
 let ideas = [], idea = -1, offer = null;  // corrections that the program has found by itself (tl_live.py --suggest). state: "taken", or "settled" by another mark
 function chips() {  // all suggestions with their numbers
   const l = $("list"), open = ideas.filter(e => !e.state).length; l.textContent = "";
@@ -1311,8 +1328,8 @@ async function question(e, k, pass = false) {  // other unrollings count otherwi
   offer.text = `<b>Suggestion ${ideas.indexOf(e) + 1} of ${ideas.length}, a question.</b> How many windings lie between these two sheets? Our numbers say ${now}, those of ${all(names)} ${has + e.more}. So it is all the way round, from ${cm(e.planes[0])} to ${cm(e.planes[1])} cm of height.${offer.at ? ` Where the line is red, ${names.length > 1 ? "they have" : "it has"} ${word}: ${e.more > 0 ? "is there one sheet, or are there two?" : "are there two sheets, or is it one?"}` : ""} `
     + (e.state ? `<b>${e.state === "no" ? "You said no to it" : "It is answered already</b>, or another mark has settled it<b>"}.</b>` : `${key(1, "TurnLinks")} shows our numbers, ${key(first + 2, names[0])} those of ${names[0]}${many > 1 ? `, ${key("R", "Count at another side")} another side of the core (${k + 1} of ${many})` : ""}. ${key("O", "It holds all the way round")} takes the other count${e.changed ? `, and ${N(e.changed)} pieces of sheet move` : ""}. ${key("X", "No")} says no,`) + ` ${key("P", "Next suggestion")} goes on.`;
   chips(); who(); say();
-  await wait(60); const high = C.clientHeight - $("hint").offsetHeight - 30, s = Math.min(12, 0.5 * Math.min(C.clientWidth, high) / Math.max(20, wide));  // both above the text
-  view = { x: (a[2] + b[2]) / 2, y: (a[1] + b[1]) / 2 + (C.clientHeight - high) / 2 / s, s }; draw();
+  await wait(60); const high = C.clientHeight - $("flat").offsetHeight - $("hint").offsetHeight - 30, s = Math.min(12, 0.5 * Math.min(C.clientWidth, high) / Math.max(20, wide));  // both above the text
+  view = { x: (a[2] + b[2]) / 2, y: (a[1] + b[1]) / 2 + (middle() - high / 2) / s, s }; draw();
 }
 function no() { if (!offer || busy) return; if (offer.e.state !== "taken") offer.e.state = "no"; chips(); ideas.some(e => !e.state) ? propose() : (leave(), drop()); }  // this suggestion is wrong
 async function show(e) {  // sets a mark by itself, point after point
@@ -1431,7 +1448,8 @@ if (A.examples && A.examples.length) {
 (async () => {
   if (A.about) { $("about").innerHTML = A.about; $("about").hidden = false; }
   $("scroll").textContent = A.scroll; $("time").textContent = "Ready";
-  $("what").innerHTML = `<b>${N(A.pieces)} pieces of sheet</b> are numbered. Where the colours are wrong, set a mark: all numbers follow at once.`;
+  $("what").innerHTML = `<b>${N(A.pieces)} pieces of sheet</b> are numbered${A.taken ? `, and ${N(A.taken)} marks count already` : ""}. Where the colours are wrong, set a mark: all numbers follow at once.`;
+  if (A.watch) { $("what").append(` What you save in ${A.watch} comes in by itself.`); setInterval(news, 1000); }
   const box = $("stage"); view.s = Math.min(box.clientWidth / A.size[2], box.clientHeight / A.size[1]) * 1.25;
   const c = A.core.reduce((a, b) => Math.abs(b[0] - z) < Math.abs(a[0] - z) ? b : a); view.x = c[1]; view.y = c[2];
   const place = () => { const q = location.hash.slice(1).split(",").map(Number); return q.length === 3 && q.every(Number.isFinite) ? q : null; }; say(); load();
