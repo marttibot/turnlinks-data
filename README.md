@@ -1,14 +1,15 @@
 # TurnLinks: the data
 
 For every scroll: every winding of the papyrus as a closed surface, the winding numbers behind it, and inputs for the team's spiral fit. All of it was made by [TurnLinks](https://github.com/marttibot/turnlinks) from
-the public surface predictions and the CT, without annotation; only `PHercParis4_best` and the solved Scroll 1 also know the marks of people and four other unrollings. These are automatic results with mistakes ([RESULTS.md](https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md) says how many), and a closed surface also goes on where no sheet was detected: look at `support.tif`.
+the public surface predictions and the CT, without annotation; only `PHercParis4_best` and the solved Scroll 1 also know the marks of people and four other unrollings, and `PHerc0332_best` the fibres that people have traced. These are automatic results with mistakes ([RESULTS.md](https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md) says how many), and a closed surface also goes on where no sheet was detected: look at `support.tif`.
 
 | Scroll | Files | Part of the scroll | Height | Closed windings | Surface | On a detected sheet |
 |---|---|---|---|---|---|---|
 | PHercParis4 | `PHercParis4_windings_*.zip` (180 MB, 2 parts)<br>`PHercParis4_numbers_*.zip` (127 MB, 2 parts)<br>`PHercParis4_spiral_fit_*.zip` (188 MB, 3 parts) | Scroll 1, planes 1536 to 9120 of the 19.2 µm level, without any mark | 145 mm | 138 | 19,146 cm² | 70 % |
-| PHercParis4_best | `PHercParis4_best_windings_*.zip` (177 MB, 2 parts)<br>`PHercParis4_best_numbers_*.zip` (111 MB, 2 parts)<br>`PHercParis4_best_spiral_fit_*.zip` (185 MB, 3 parts) | the same planes, solved with four other unrollings as witnesses and all marks of the team: the most right one that we have | 145 mm | 135 | 18,816 cm² | 71 % |
+| PHercParis4_best | `PHercParis4_best_windings_*.zip` (182 MB, 2 parts)<br>`PHercParis4_best_numbers_*.zip` (111 MB, 2 parts)<br>`PHercParis4_best_spiral_fit_*.zip` (184 MB, 3 parts) | the same planes, solved with four other unrollings as witnesses, all marks of the team and three counts that hold all the way round: the most right one that we have | 145 mm | 139 | 19,326 cm² | 70 % |
 | PHerc0139 | `PHerc0139_windings_*.zip` (130 MB, 2 parts)<br>`PHerc0139_numbers.zip` (89 MB)<br>`PHerc0139_spiral_fit_*.zip` (138 MB, 2 parts) | whole height | 177 mm | 130 | 13,628 cm² | 75 % |
 | PHerc0332 | `PHerc0332_windings.zip` (57 MB)<br>`PHerc0332_numbers.zip` (12 MB)<br>`PHerc0332_spiral_fit.zip` (23 MB) | whole height | 74 mm | 75 | 1,783 cm² | 81 % |
+| PHerc0332_best | `PHerc0332_best_windings.zip` (57 MB)<br>`PHerc0332_best_numbers.zip` (12 MB)<br>`PHerc0332_best_spiral_fit.zip` (23 MB) | whole height, solved with all fibres that the team has traced in it, and with their numbers | 74 mm | 74 | 1,810 cm² | 79 % |
 | PHerc1447 | `PHerc1447_windings.zip` (88 MB)<br>`PHerc1447_numbers.zip` (86 MB)<br>`PHerc1447_spiral_fit_*.zip` (144 MB, 2 parts) | whole height without the two ends | 146 mm | 108 | 10,319 cm² | 79 % |
 
 The parts of a scroll belong into one folder: unpack them all in the same place. `windings` are the surfaces, `numbers` the numbered pieces of sheet and tables, `spiral_fit` the inputs for the fit.
@@ -25,6 +26,8 @@ The parts of a scroll belong into one folder: unpack them all in the same place.
 | PHercParis4 | `PHercParis4_solved_1.zip` to `_16.zip`, 1,343 MB | 13.3 million | four witnesses and all marks of the team | 4.5 GB | 168 s | sheetwalk, VOLUTA, turncount, scrollturns, the team's fit (September 2026) and its segments (July 2026) |
 
 These are whole runs with their solved state, for [TurnLinks](https://github.com/marttibot/turnlinks/blob/main/docs/USAGE.md#hand-a-numbered-scroll-on-pack-and-unpack): `turnlinks.py unpack FOLDER *_solved_*.zip`, then `turnlinks.py live FOLDER`, and the next doubtful place is one key away. The numbers that other unrollings give to the same pieces of sheet are in it, so the page can show them: [sheetwalk](https://github.com/musicowololo-source/sheetwalk), [VOLUTA](https://github.com/AndreasHad04/voluta-paris4), [turncount](https://github.com/YKZidan/turncount), [scrollturns](https://github.com/NikhilGogu/scrollturns), and the unrollings of the Vesuvius Challenge in its [open data](https://registry.opendata.aws/vesuvius-challenge-herculaneum-scrolls/) (CC BY-NC 4.0, all of them).
+
+The solved Scroll 1 does not have the three windings yet that `PHercParis4_best` has. They come in with `turnlinks.py live FOLDER --marks docs/scroll1_three_counts.json`, in about two minutes ([what they are](https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md#a-count-that-holds-all-the-way-round)).
 
 ## What is in a folder
 
