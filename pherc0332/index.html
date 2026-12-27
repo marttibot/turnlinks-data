@@ -211,7 +211,7 @@ let S = {
 };
 // The solver in the page itself: live.wasm (web/live_wasm.cpp) and the solved problem (web/export_live.py). MIT licence.
 // The same rules as in src/tl_live.py.
-const LAYER = 24, SURE = 100, PULL = 24000, HEIGHT = 2.2, BESIDE = 17, SWITCH = 6;
+const LAYER = 24, SURE = 100, PULL = 24000, HEIGHT = 2.2, BESIDE = 17, SWITCH = 6, WIDE = 8;
 let X_, Q, layerOf;  // the program, the pieces of sheet, and which of them lie in every layer
 const gunzip = b => new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 async function unpack(name) {
@@ -348,14 +348,15 @@ async function answer(ties, t0, along = []) {
   return r;
 }
 function goAlong(at) {  // for a count that holds all the way round, as go_along() in src/tl_live.py. at: of every point its piece, and the number that it should have
-  const k = Int32Array.from(numberOf()), list = layerOf[Q.layer[at[0][0]]], wish = new Int32Array(list.length), free = new Uint8Array(list.length), ground = at[0][0], sides = [0, 0];
+  const k = Int32Array.from(numberOf()), list = layerOf[Q.layer[at[0][0]]], wish = new Int32Array(list.length), asked = new Uint8Array(list.length), free = new Uint8Array(list.length), ground = at[0][0], sides = [0, 0];
   for (let j = 1; j < at.length; j++) {
     const n = k[at[j - 1][0]], m = k[at[j][0]], more = at[j][1] - at[j - 1][1] - (m - n); if (!more || m <= n) continue;
-    list.forEach((i, q) => { if (k[i] >= m) wish[q] += more; else if (k[i] > n) free[q] = 1; });
+    list.forEach((i, q) => { if (k[i] >= m) wish[q] += more; if (k[i] > n && k[i] < m) free[q] = 1; else if (k[i] > n - WIDE && k[i] < m + WIDE) asked[q] = 1; });
   }
-  wish.forEach((w, q) => { if (!free[q]) sides[w ? 1 : 0]++; }); if (!sides[0] || !sides[1]) return [];
+  free.forEach((f, q) => { if (f) asked[q] = 0; });
+  wish.forEach((w, q) => { if (asked[q]) sides[w ? 1 : 0]++; }); if (!sides[0] || !sides[1]) return [];
   const weight = sides.map(n => Math.max(1, Math.min(65535, Math.round(Math.min(SURE, PULL * (A.link || 1) / n) * A.sc)))), out = [];
-  list.forEach((i, q) => { if (!free[q] && i !== ground) out.push(X_.attach(ground, i, k[i] + wish[q] - k[ground], weight[wish[q] ? 1 : 0])); }); return out;
+  list.forEach((i, q) => { if (asked[q] && i !== ground) out.push(X_.attach(ground, i, k[i] + wish[q] - k[ground], weight[wish[q] ? 1 : 0])); }); return out;
 }
 // ---- a sheet laid flat, by the same rules as in src/tl_strip.py; the pictures of the pieces come with the page
 const FLAT = { count: 0, share: 1, turn: 0, last: null, place: null }, PW = 18, PH = 16;  // pixels of the picture of a piece
