@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TurnLinks live</title>
+<style>
+  :root { --ground: #0e1012; --panel: #16191c; --line: #2a2f34; --ink: #e9ebed; --soft: #9aa3ab; --mark: #ffd24a; --bad: #ff5d5d; --good: #63d297; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ground); color: var(--ink); font: 14px/1.45 system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  body { display: grid; grid-template-columns: 1fr 312px; }
+  #stage { position: relative; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+  canvas.look { cursor: grab; }
+  aside { background: var(--panel); border-left: 1px solid var(--line); padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  aside > * { flex: none; }
+  h1 { font-size: 15px; font-weight: 650; margin: 0; }
+  h1 span { color: var(--soft); font-weight: 400; }
+  #answer { background: #0e1012; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-height: 104px; }
+  #time { font-size: 30px; line-height: 1.1; font-weight: 650; font-variant-numeric: tabular-nums; }
+  #what { color: var(--soft); margin-top: 6px; }
+  #what b { color: var(--ink); font-weight: 600; }
+  .row { display: flex; gap: 6px; }
+  button { font: inherit; color: var(--ink); background: #21262a; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; cursor: pointer; flex: 1; min-width: 0; }
+  button:hover { background: #2a3035; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--mark); outline-offset: 1px; }
+  button.on { background: var(--mark); border-color: var(--mark); color: #1a1400; font-weight: 600; }
+  button[disabled] { opacity: .45; cursor: default; }
+  button.main { background: #e9ebed; color: #101214; border-color: #e9ebed; font-weight: 600; }
+  button.main[disabled] { background: #21262a; color: var(--soft); border-color: var(--line); }
+  kbd { font: 11px ui-monospace, Menlo, Consolas, monospace; opacity: .75; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+  label { color: var(--soft); display: flex; align-items: center; gap: 8px; }
+  label output { color: var(--ink); margin-left: auto; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--mark); }
+  input[type=checkbox] { accent-color: var(--mark); width: 16px; height: 16px; }
+  h2 { font-size: 12px; font-weight: 600; color: var(--soft); margin: 0 0 6px; }
+  #marks { list-style: none; margin: 0; padding: 0; max-height: 26vh; overflow-y: auto; }
+  #marks li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  #marks li button { flex: none; padding: 2px 8px; }
+  #marks a { color: var(--ink); text-decoration: none; cursor: pointer; flex: 1; }
+  #marks a:hover { text-decoration: underline; }
+  #marks small { color: var(--soft); }
+  #badge { position: absolute; left: 14px; top: 12px; color: #14181b; background: #e8eaec; padding: 4px 10px; border-radius: 8px; font-weight: 600; pointer-events: none; display: none; }
+  #hint { position: absolute; z-index: 1; left: 14px; bottom: 12px; color: #dfe3e6; background: rgba(14,16,18,.78); padding: 7px 11px; border-radius: 8px; pointer-events: none; max-width: calc(100% - 190px); }
+  #tip { position: absolute; pointer-events: none; background: rgba(14,16,18,.88); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; display: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #bar { position: absolute; right: 16px; bottom: 16px; height: 4px; background: #fff; border-radius: 2px; pointer-events: none; }
+  #bar span { position: absolute; right: 0; bottom: 8px; font-size: 12px; white-space: nowrap; }
+  .grow { margin-top: auto; }
+  #flat { position: absolute; left: 0; right: 0; bottom: 0; background: #17181a; border-top: 1px solid var(--line); display: none; }
+  #flat canvas { cursor: grab; height: 236px; }
+  #flat p { position: absolute; left: 14px; top: 8px; margin: 0; font-size: 12px; color: var(--soft); background: rgba(14,16,18,.78); padding: 2px 8px; border-radius: 6px; pointer-events: none; max-width: calc(100% - 340px); }
+  #flat p b { color: var(--ink); font-weight: 600; }
+  #flat p span { transition: opacity .6s; }
+  #flat button { flex: none; padding: 2px 9px; }
+  #tools { position: absolute; right: 10px; top: 8px; display: flex; gap: 6px; }
+  #ft { background: var(--mark); color: #1a1400; border-color: var(--mark); font-weight: 600; }
+  #ft:hover { background: #ffdf7d; }
+  #who { display: flex; flex-wrap: wrap; gap: 5px; padding: 6px 10px; border-top: 1px solid var(--line); }
+  #who:empty { display: none; }
+  #who button { font-size: 13px; font-variant-numeric: tabular-nums; }
+  #who button.on { background: #e8eaec; color: #14181b; border-color: #e8eaec; }
+  #who button.main { background: var(--mark); color: #1a1400; border-color: var(--mark); margin-left: 8px; }
+  .flat #flat, .ask #flat { display: block; }
+  .ask #flat canvas, .ask #flat p, .ask #tools { display: none; }
+  #list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  #list button { flex: none; padding: 0 6px; font-size: 12px; min-width: 24px; border-radius: 6px; color: var(--soft); }
+  #list button.taken { background: #4a3f16; border-color: var(--mark); color: var(--mark); }
+  #list button.settled, #list button.no { opacity: .5; text-decoration: line-through; }
+  #list button.now { background: #e9ebed; border-color: #e9ebed; color: #101214; font-weight: 600; }
+  .flat #hint, .ask #hint { bottom: calc(var(--flat, 236px) + 12px); }
+  .flat #bar, .ask #bar { bottom: calc(var(--flat, 236px) + 16px); }
+  #about { color: var(--soft); margin: -6px 0 0; }
+  #keys { color: var(--soft); }
+  #keys summary { cursor: pointer; }
+  #keys dl { display: grid; grid-template-columns: 52px 1fr; gap: 3px 8px; margin: 8px 0 0; font-size: 13px; }
+  #keys dt { color: var(--ink); }
+  #keys dd { margin: 0; }
+  #about a { color: var(--ink); }
+  @media (max-width: 760px) {
+    body { grid-template-columns: 1fr; grid-template-rows: 58% 1fr; }
+    aside { border-left: 0; border-top: 1px solid var(--line); padding: 12px; }
+    #answer { min-height: 0; }
+    kbd, #keys { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" aria-label="One plane of the scan, with every piece of sheet in the colour of its winding"></canvas>
+  <div id="tip"></div>
+  <div id="badge"></div>
+  <div id="bar"><span></span></div>
+  <div id="hint"></div>
+  <div id="flat"><canvas id="f" aria-label="The chosen sheet, laid flat"></canvas><p id="fs"><b></b><span></span></p><div id="tools"><button id="fn" title="This suggestion is wrong. On to the next one" hidden>No<kbd>X</kbd></button><button id="ft" title="Sets a mark: what is in the frame is one sheet. All numbers follow" hidden>Take the framed part<kbd>T</kbd></button><button id="fv" title="The sheet as the numbers are now, as a tifxyz surface: 12 cm wide, 2.4 cm high">Save for VC3D<kbd>S</kbd></button><button id="fx">Close</button></div><div id="who"></div></div>
+</div>
+<aside>
+  <h1>TurnLinks live <span id="scroll"></span></h1>
+  <p id="about" hidden></p>
+  <div id="answer" aria-live="polite">
+    <div id="time"></div>
+    <div id="what"></div>
+  </div>
+  <div>
+    <h2>Click on the scan to</h2>
+    <div class="row" id="modes">
+      <button data-mode="across" title="Click on one sheet after the other, from the core outward">count sheets<kbd>E</kbd></button>
+      <button data-mode="same" title="Click on several places of one sheet">follow a sheet<kbd>Q</kbd></button>
+    </div>
+    <button id="lay" style="width:100%; margin-top:6px" title="Shows the sheet under the mouse laid flat, with its fibres and the writing, by the numbers as they are now">lay the sheet under the mouse flat<kbd>U</kbd></button>
+  </div>
+  <div class="row">
+    <button class="main" id="set" disabled>Set the mark<kbd>Enter</kbd></button>
+    <button id="undo" disabled title="Takes back what you did last, also a removal. Shift + Z does it again">Undo<kbd>Z</kbd></button>
+  </div>
+  <button id="round" hidden style="flex:none" title="Sets this count, and says that it holds all the way round the core. Everything outside moves along, up and down as far as the scan agrees">It holds all the way round<kbd>O</kbd></button>
+  <button id="place" hidden style="flex:none" title="The same question on another side of the core">Count at another side<kbd>R</kbd></button>
+  <div>
+    <label for="z">Plane <output id="zt"></output></label>
+    <input type="range" id="z" step="1">
+  </div>
+  <button id="next" disabled style="flex:none">Next doubtful place<kbd>N</kbd></button>
+  <div id="ideas" hidden>
+    <button id="idea" style="width:100%" title="Shift + P: the one before">Next suggestion<kbd>P</kbd></button>
+    <div id="list"></div>
+  </div>
+  <div id="shows" style="display:none">
+    <h2>Watch marks that the team set by hand</h2>
+    <div class="row" id="examples"></div>
+    <div id="takes" style="margin-top:6px"></div>
+  </div>
+  <div>
+    <h2 id="mh">Marks</h2>
+    <ul id="marks"></ul>
+  </div>
+  <div class="row" id="files" hidden>
+    <button id="save" title="All marks as a file of point collections, for VC3D, for turnlinks.py live, or for somebody else">Save marks</button>
+    <button id="open" title="Point collections of VC3D, also those of others">Load marks</button>
+    <button id="send" title="Opens a form on GitHub with your marks in it. Nothing is sent before you press the button there" hidden>Send marks</button>
+    <input type="file" id="file" accept=".json,application/json" multiple hidden>
+  </div>
+  <div style="display:grid; gap:6px">
+    <label title="Hold Space to see only the scan"><input type="checkbox" id="sheets" checked> Colour the sheets<kbd>hold Space</kbd></label>
+    <label><input type="checkbox" id="names" checked> Write the numbers</label>
+    <label><input type="checkbox" id="breaks" checked> White dots: one sheet has two numbers</label>
+    <label><input type="checkbox" id="twins" checked> Red dots: two sheets have one number</label>
+    <button id="was" disabled title="Hold B, or this button: everything as it was before the last mark. What has changed is lit up">Before the last mark<kbd>hold B</kbd></button>
+  </div>
+  <details id="keys">
+    <summary>All keys</summary>
+    <dl>
+      <dt>N</dt><dd>the next doubtful place. If the last answer has torn a sheet elsewhere, first there</dd>
+      <dt>P</dt><dd>the next suggestion, with Shift the one before</dd>
+      <dt>X</dt><dd>no: this suggestion is wrong</dd>
+      <dt>1 2 3 …</dt><dd>our numbers, those of the other unrollings</dd>
+      <dt>T</dt><dd>takes over what has a yellow edge</dd>
+      <dt>U</dt><dd>lays the sheet under the mouse flat</dd>
+      <dt>S</dt><dd>saves the sheet for VC3D</dd>
+      <dt>E</dt><dd>count sheets: click on one after the other</dd>
+      <dt>Q</dt><dd>follow a sheet: click on several places of it</dd>
+      <dt>+ −</dt><dd>change the count at the last point</dd>
+      <dt>⌫</dt><dd>takes the last point back, Esc all of them</dd>
+      <dt>Enter</dt><dd>sets the mark</dd>
+      <dt>O</dt><dd>sets it, and it holds all the way round</dd>
+      <dt>R</dt><dd>the same question at another side</dd>
+      <dt>Z</dt><dd>undo, with Shift redo</dd>
+      <dt>B</dt><dd>hold: before the last mark</dd>
+      <dt>Space</dt><dd>hold: only the scan</dd>
+      <dt>↑ ↓</dt><dd>the next plane, Page Up and Down: 48 planes</dd>
+    </dl>
+  </details>
+  <button id="finish" class="grow" style="flex:none">Finish: write numbers and surfaces</button>
+</aside>
+<script>
+"use strict";
+const A = {"scroll": "PHerc0332", "unit": 19.192, "z0": 348, "z1": 4188, "size": [4199, 1971, 1971], "core": [[349.1, 1058.6, 1036.6], [371.1, 1061.4, 1034.8], [396.8, 1064.0, 1033.0], [435.9, 1066.8, 1031.1], [472.2, 1069.5, 1029.4], [504.0, 1074.0, 1027.6], [539.6, 1075.5, 1027.0], [577.5, 1074.0, 1022.5], [601.2, 1070.0, 1020.4], [635.2, 1069.5, 1016.0], [670.1, 1069.2, 1026.0], [703.1, 1068.4, 1034.6], [737.1, 1068.6, 1043.1], [776.0, 1066.2, 1042.1], [813.4, 1064.0, 1040.6], [853.4, 1064.9, 1034.6], [890.8, 1057.5, 1034.6], [924.5, 1056.2, 1032.1], [963.0, 1047.1, 1035.2], [996.1, 1038.8, 1033.1], [1024.2, 1035.8, 1031.0], [1053.4, 1028.9, 1033.5], [1084.1, 1026.1, 1044.2], [1122.5, 1029.5, 1042.4], [1143.9, 1037.5, 1052.1], [1172.0, 1037.0, 1066.4], [1189.5, 1022.9, 1066.8], [1207.5, 1015.2, 1068.5], [1227.5, 1018.0, 1073.9], [1252.6, 1025.2, 1076.4], [1273.9, 1032.6, 1071.0], [1300.0, 1034.1, 1068.5], [1317.5, 1035.8, 1064.2], [1335.0, 1046.0, 1054.6], [1358.9, 1045.5, 1051.0], [1383.5, 1048.1, 1049.6], [1408.5, 1041.5, 1051.4], [1434.1, 1039.2, 1048.5], [1457.2, 1035.5, 1048.9], [1479.0, 1030.0, 1050.0], [1503.6, 1025.9, 1056.4], [1522.0, 1035.4, 1064.5], [1543.8, 1034.2, 1059.1], [1568.1, 1036.1, 1060.0], [1586.9, 1033.5, 1059.1], [1602.9, 1031.6, 1060.0], [1625.4, 1025.5, 1058.5], [1646.5, 1026.9, 1060.4], [1667.6, 1022.4, 1058.9], [1690.1, 1019.8, 1054.5], [1709.1, 1020.0, 1053.4], [1728.8, 1012.0, 1051.8], [1745.5, 1012.1, 1047.1], [1765.9, 1014.2, 1047.9], [1786.4, 1011.8, 1043.9], [1806.1, 1013.1, 1047.5], [1830.0, 1012.1, 1048.6], [1852.9, 1016.2, 1052.5], [1871.8, 1016.1, 1048.2], [1897.5, 1013.9, 1048.6], [1919.9, 1011.0, 1052.1], [1947.2, 1013.9, 1059.2], [1973.9, 1020.4, 1064.8], [1998.9, 1024.9, 1070.2], [2025.0, 1029.4, 1079.2], [2031.9, 1027.2, 1076.5], [2038.0, 1031.8, 1079.2], [2049.4, 1025.2, 1071.8], [2059.9, 1022.4, 1063.9], [2073.2, 1016.2, 1058.9], [2092.1, 1009.0, 1051.0], [2106.2, 998.2, 1043.5], [2120.6, 988.6, 1040.0], [2137.8, 980.6, 1033.8], [2153.5, 970.6, 1031.4], [2168.8, 958.2, 1028.6], [2177.8, 941.4, 1031.0], [2184.2, 931.0, 1030.2], [2189.0, 930.4, 1023.9], [2194.6, 919.6, 1022.4], [2201.9, 911.5, 1027.9], [2212.2, 904.6, 1028.6], [2223.5, 903.6, 1027.5], [2235.5, 904.6, 1022.4], [2252.8, 908.0, 1023.9], [2266.1, 910.9, 1028.6], [2279.6, 913.5, 1027.5], [2295.1, 916.9, 1025.5], [2314.4, 925.6, 1023.9], [2332.6, 937.6, 1024.2], [2352.1, 941.4, 1021.6], [2372.1, 947.0, 1014.9], [2396.0, 951.9, 1014.5], [2423.2, 956.0, 1014.5], [2447.8, 956.2, 1007.9], [2473.5, 956.9, 1010.2], [2495.5, 957.9, 1002.0], [2512.6, 959.6, 998.0], [2535.1, 962.1, 1001.5], [2560.1, 963.1, 1005.1], [2581.1, 961.4, 1000.0], [2603.6, 958.4, 1002.4], [2625.5, 957.9, 1007.5], [2648.4, 958.0, 1010.6], [2672.1, 960.1, 1015.2], [2699.0, 965.9, 1015.6], [2723.9, 969.6, 1011.8], [2745.5, 973.2, 1004.8], [2767.9, 988.8, 997.6], [2790.1, 998.0, 999.2], [2807.5, 1012.0, 1014.1], [2819.9, 1027.9, 1012.9], [2838.2, 1035.1, 1000.8], [2858.2, 1035.2, 996.5], [2878.4, 1031.1, 988.6], [2901.0, 1022.8, 990.6], [2925.8, 1019.0, 1004.2], [2954.5, 1017.6, 1009.0], [2983.9, 1019.0, 1014.1], [3013.2, 1022.8, 1023.5], [3045.1, 1027.2, 1036.1], [3071.6, 1033.8, 1036.9], [3097.9, 1041.4, 1038.9], [3129.9, 1042.4, 1036.1], [3159.4, 1037.9, 1046.2], [3187.5, 1034.9, 1055.8], [3215.6, 1023.8, 1065.1], [3239.4, 1014.1, 1078.0], [3255.9, 1012.4, 1086.2], [3275.4, 1007.0, 1093.8], [3296.8, 1020.2, 1096.1], [3314.9, 1030.6, 1097.6], [3334.2, 1041.0, 1097.2], [3355.6, 1053.8, 1095.8], [3375.6, 1056.2, 1095.4], [3391.2, 1068.2, 1087.1], [3403.4, 1085.8, 1080.8], [3420.8, 1094.1, 1067.9], [3440.5, 1094.4, 1057.6], [3458.4, 1098.9, 1041.1], [3480.0, 1099.4, 1025.9], [3501.1, 1084.1, 1013.2], [3518.5, 1072.8, 1011.0], [3537.5, 1070.6, 1005.1], [3560.8, 1070.8, 1006.6], [3591.1, 1076.1, 1007.0], [3622.6, 1080.6, 1001.1], [3653.5, 1084.8, 1003.1], [3675.5, 1090.0, 1017.2], [3701.4, 1093.8, 1008.6], [3728.6, 1101.4, 1000.8], [3757.1, 1111.4, 983.9], [3794.5, 1114.8, 973.8], [3831.0, 1116.1, 960.0], [3870.8, 1117.5, 952.9], [3906.5, 1114.1, 947.4], [3935.1, 1101.4, 946.6], [3967.4, 1105.1, 943.5], [4000.9, 1103.0, 950.5], [4028.0, 1098.5, 953.8], [4042.1, 1097.1, 955.0], [4053.1, 1094.8, 966.4], [4061.0, 1096.1, 971.6], [4072.8, 1113.2, 987.5], [4086.0, 1127.8, 979.6], [4100.9, 1134.4, 990.1], [4113.4, 1140.9, 1000.8], [4129.9, 1152.9, 1032.4], [4193.9, 1155.5, 1037.6]], "pieces": 1428713, "relations": 9992572, "layers": 161, "layer0": 14, "tile": 2048, "planes": [348, 372, 396, 420, 444, 468, 492, 516, 540, 564, 588, 612, 636, 660, 684, 708, 732, 756, 780, 804, 828, 852, 876, 900, 924, 948, 972, 996, 1020, 1044, 1068, 1092, 1116, 1140, 1164, 1188, 1212, 1236, 1260, 1284, 1308, 1332, 1356, 1380, 1404, 1428, 1452, 1476, 1500, 1524, 1548, 1572, 1596, 1620, 1644, 1668, 1692, 1716, 1740, 1764, 1788, 1812, 1836, 1860, 1884, 1908, 1932, 1956, 1980, 2004, 2028, 2052, 2076, 2100, 2124, 2148, 2172, 2196, 2220, 2244, 2268, 2292, 2316, 2340, 2364, 2388, 2412, 2436, 2460, 2484, 2508, 2532, 2556, 2580, 2604, 2628, 2652, 2676, 2700, 2724, 2748, 2772, 2796, 2820, 2844, 2868, 2892, 2916, 2940, 2964, 2988, 3012, 3036, 3060, 3084, 3108, 3132, 3156, 3180, 3204, 3228, 3252, 3276, 3300, 3324, 3348, 3372, 3396, 3420, 3444, 3468, 3492, 3516, 3540, 3564, 3588, 3612, 3636, 3660, 3684, 3708, 3732, 3756, 3780, 3804, 3828, 3852, 3876, 3900, 3924, 3948, 3972, 3996, 4020, 4044, 4068, 4092, 4116, 4140, 4164, 4188], "tiles": [2, 0, -1], "fine": [348, 372, 396, 420, 444, 468, 492, 516, 540, 564, 588, 612, 636, 660, 684, 708, 732, 756, 780, 804, 828, 852, 876, 900, 924, 948, 972, 996, 1020, 1044, 1068, 1092, 1116, 1140, 1164, 1188, 1212, 1236, 1260, 1284, 1308, 1332, 1356, 1380, 1404, 1428, 1452, 1476, 1500, 1524, 1548, 1572, 1596, 1620, 1644, 1668, 1692, 1716, 1740, 1764, 1788, 1812, 1836, 1860, 1884, 1908, 1932, 1956, 1980, 2004, 2028, 2052, 2076, 2100, 2124, 2148, 2172, 2196, 2220, 2244, 2268, 2292, 2316, 2340, 2364, 2388, 2412, 2436, 2460, 2484, 2508, 2532, 2556, 2580, 2604, 2628, 2652, 2676, 2700, 2724, 2748, 2772, 2796, 2820, 2844, 2868, 2892, 2916, 2940, 2964, 2988, 3012, 3036, 3060, 3084, 3108, 3132, 3156, 3180, 3204, 3228, 3252, 3276, 3300, 3324, 3348, 3372, 3396, 3420, 3444, 3468, 3492, 3516, 3540, 3564, 3588, 3612, 3636, 3660, 3684, 3708, 3732, 3756, 3780, 3804, 3828, 3852, 3876, 3900, 3924, 3948, 3972, 3996, 4020, 4044, 4068, 4092, 4116, 4140, 4164, 4188], "sense": -1, "cut": 0.0, "sc": 32, "bytes": {"pieces.bin": 8379458, "graph.bin": 34480322, "said.bin": 2212134}, "examples": [], "pictures": ["coarse2_348_0_0", "coarse2_372_0_0", "coarse2_396_0_0", "coarse2_420_0_0", "coarse2_444_0_0", "coarse2_468_0_0", "coarse2_492_0_0", "coarse2_516_0_0", "coarse2_540_0_0", "coarse2_564_0_0", "coarse2_588_0_0", "coarse2_612_0_0", "coarse2_636_0_0", "coarse2_660_0_0", "coarse2_684_0_0", "coarse2_708_0_0", "coarse2_732_0_0", "coarse2_756_0_0", "coarse2_780_0_0", "coarse2_804_0_0", "coarse2_828_0_0", "coarse2_852_0_0", "coarse2_876_0_0", "coarse2_900_0_0", "coarse2_924_0_0", "coarse2_948_0_0", "coarse2_972_0_0", "coarse2_996_0_0", "coarse2_1020_0_0", "coarse2_1044_0_0", "coarse2_1068_0_0", "coarse2_1092_0_0", "coarse2_1116_0_0", "coarse2_1140_0_0", "coarse2_1164_0_0", "coarse2_1188_0_0", "coarse2_1212_0_0", "coarse2_1236_0_0", "coarse2_1260_0_0", "coarse2_1284_0_0", "coarse2_1308_0_0", "coarse2_1332_0_0", "coarse2_1356_0_0", "coarse2_1380_0_0", "coarse2_1404_0_0", "coarse2_1428_0_0", "coarse2_1452_0_0", "coarse2_1476_0_0", "coarse2_1500_0_0", "coarse2_1524_0_0", "coarse2_1548_0_0", "coarse2_1572_0_0", "coarse2_1596_0_0", "coarse2_1620_0_0", "coarse2_1644_0_0", "coarse2_1668_0_0", "coarse2_1692_0_0", "coarse2_1716_0_0", "coarse2_1740_0_0", "coarse2_1764_0_0", "coarse2_1788_0_0", "coarse2_1812_0_0", "coarse2_1836_0_0", "coarse2_1860_0_0", "coarse2_1884_0_0", "coarse2_1908_0_0", "coarse2_1932_0_0", "coarse2_1956_0_0", "coarse2_1980_0_0", "coarse2_2004_0_0", "coarse2_2028_0_0", "coarse2_2052_0_0", "coarse2_2076_0_0", "coarse2_2100_0_0", "coarse2_2124_0_0", "coarse2_2148_0_0", "coarse2_2172_0_0", "coarse2_2196_0_0", "coarse2_2220_0_0", "coarse2_2244_0_0", "coarse2_2268_0_0", "coarse2_2292_0_0", "coarse2_2316_0_0", "coarse2_2340_0_0", "coarse2_2364_0_0", "coarse2_2388_0_0", "coarse2_2412_0_0", "coarse2_2436_0_0", "coarse2_2460_0_0", "coarse2_2484_0_0", "coarse2_2508_0_0", "coarse2_2532_0_0", "coarse2_2556_0_0", "coarse2_2580_0_0", "coarse2_2604_0_0", "coarse2_2628_0_0", "coarse2_2652_0_0", "coarse2_2676_0_0", "coarse2_2700_0_0", "coarse2_2724_0_0", "coarse2_2748_0_0", "coarse2_2772_0_0", "coarse2_2796_0_0", "coarse2_2820_0_0", "coarse2_2844_0_0", "coarse2_2868_0_0", "coarse2_2892_0_0", "coarse2_2916_0_0", "coarse2_2940_0_0", "coarse2_2964_0_0", "coarse2_2988_0_0", "coarse2_3012_0_0", "coarse2_3036_0_0", "coarse2_3060_0_0", "coarse2_3084_0_0", "coarse2_3108_0_0", "coarse2_3132_0_0", "coarse2_3156_0_0", "coarse2_3180_0_0", "coarse2_3204_0_0", "coarse2_3228_0_0", "coarse2_3252_0_0", "coarse2_3276_0_0", "coarse2_3300_0_0", "coarse2_3324_0_0", "coarse2_3348_0_0", "coarse2_3372_0_0", "coarse2_3396_0_0", "coarse2_3420_0_0", "coarse2_3444_0_0", "coarse2_3468_0_0", "coarse2_3492_0_0", "coarse2_3516_0_0", "coarse2_3540_0_0", "coarse2_3564_0_0", "coarse2_3588_0_0", "coarse2_3612_0_0", "coarse2_3636_0_0", "coarse2_3660_0_0", "coarse2_3684_0_0", "coarse2_3708_0_0", "coarse2_3732_0_0", "coarse2_3756_0_0", "coarse2_3780_0_0", "coarse2_3804_0_0", "coarse2_3828_0_0", "coarse2_3852_0_0", "coarse2_3876_0_0", "coarse2_3900_0_0", "coarse2_3924_0_0", "coarse2_3948_0_0", "coarse2_3972_0_0", "coarse2_3996_0_0", "coarse2_4020_0_0", "coarse2_4044_0_0", "coarse2_4068_0_0", "coarse2_4092_0_0", "coarse2_4116_0_0", "coarse2_4140_0_0", "coarse2_4164_0_0", "coarse2_4188_0_0", "coarse0_348_0_0", "coarse0_372_0_0", "coarse0_396_0_0", "coarse0_420_0_0", "coarse0_444_0_0", "coarse0_468_0_0", "coarse0_492_0_0", "coarse0_516_0_0", "coarse0_540_0_0", "coarse0_564_0_0", "coarse0_588_0_0", "coarse0_612_0_0", "coarse0_636_0_0", "coarse0_660_0_0", "coarse0_684_0_0", "coarse0_708_0_0", "coarse0_732_0_0", "coarse0_756_0_0", "coarse0_780_0_0", "coarse0_804_0_0", "coarse0_828_0_0", "coarse0_852_0_0", "coarse0_876_0_0", "coarse0_900_0_0", "coarse0_924_0_0", "coarse0_948_0_0", "coarse0_972_0_0", "coarse0_996_0_0", "coarse0_1020_0_0", "coarse0_1044_0_0", "coarse0_1068_0_0", "coarse0_1092_0_0", "coarse0_1116_0_0", "coarse0_1140_0_0", "coarse0_1164_0_0", "coarse0_1188_0_0", "coarse0_1212_0_0", "coarse0_1236_0_0", "coarse0_1260_0_0", "coarse0_1284_0_0", "coarse0_1308_0_0", "coarse0_1332_0_0", "coarse0_1356_0_0", "coarse0_1380_0_0", "coarse0_1404_0_0", "coarse0_1428_0_0", "coarse0_1452_0_0", "coarse0_1476_0_0", "coarse0_1500_0_0", "coarse0_1524_0_0", "coarse0_1548_0_0", "coarse0_1572_0_0", "coarse0_1596_0_0", "coarse0_1620_0_0", "coarse0_1644_0_0", "coarse0_1668_0_0", "coarse0_1692_0_0", "coarse0_1716_0_0", "coarse0_1740_0_0", "coarse0_1764_0_0", "coarse0_1788_0_0", "coarse0_1812_0_0", "coarse0_1836_0_0", "coarse0_1860_0_0", "coarse0_1884_0_0", "coarse0_1908_0_0", "coarse0_1932_0_0", "coarse0_1956_0_0", "coarse0_1980_0_0", "coarse0_2004_0_0", "coarse0_2028_0_0", "coarse0_2052_0_0", "coarse0_2076_0_0", "coarse0_2100_0_0", "coarse0_2124_0_0", "coarse0_2148_0_0", "coarse0_2172_0_0", "coarse0_2196_0_0", "coarse0_2220_0_0", "coarse0_2244_0_0", "coarse0_2268_0_0", "coarse0_2292_0_0", "coarse0_2316_0_0", "coarse0_2340_0_0", "coarse0_2364_0_0", "coarse0_2388_0_0", "coarse0_2412_0_0", "coarse0_2436_0_0", "coarse0_2460_0_0", "coarse0_2484_0_0", "coarse0_2508_0_0", "coarse0_2532_0_0", "coarse0_2556_0_0", "coarse0_2580_0_0", "coarse0_2604_0_0", "coarse0_2628_0_0", "coarse0_2652_0_0", "coarse0_2676_0_0", "coarse0_2700_0_0", "coarse0_2724_0_0", "coarse0_2748_0_0", "coarse0_2772_0_0", "coarse0_2796_0_0", "coarse0_2820_0_0", "coarse0_2844_0_0", "coarse0_2868_0_0", "coarse0_2892_0_0", "coarse0_2916_0_0", "coarse0_2940_0_0", "coarse0_2964_0_0", "coarse0_2988_0_0", "coarse0_3012_0_0", "coarse0_3036_0_0", "coarse0_3060_0_0", "coarse0_3084_0_0", "coarse0_3108_0_0", "coarse0_3132_0_0", "coarse0_3156_0_0", "coarse0_3180_0_0", "coarse0_3204_0_0", "coarse0_3228_0_0", "coarse0_3252_0_0", "coarse0_3276_0_0", "coarse0_3300_0_0", "coarse0_3324_0_0", "coarse0_3348_0_0", "coarse0_3372_0_0", "coarse0_3396_0_0", "coarse0_3420_0_0", "coarse0_3444_0_0", "coarse0_3468_0_0", "coarse0_3492_0_0", "coarse0_3516_0_0", "coarse0_3540_0_0", "coarse0_3564_0_0", "coarse0_3588_0_0", "coarse0_3612_0_0", "coarse0_3636_0_0", "coarse0_3660_0_0", "coarse0_3684_0_0", "coarse0_3708_0_0", "coarse0_3732_0_0", "coarse0_3756_0_0", "coarse0_3780_0_0", "coarse0_3804_0_0", "coarse0_3828_0_0", "coarse0_3852_0_0", "coarse0_3876_0_0", "coarse0_3900_0_0", "coarse0_3924_0_0", "coarse0_3948_0_0", "coarse0_3972_0_0", "coarse0_3996_0_0", "coarse0_4020_0_0", "coarse0_4044_0_0", "coarse0_4068_0_0", "coarse0_4092_0_0", "coarse0_4116_0_0", "coarse0_4140_0_0", "coarse0_4164_0_0", "coarse0_4188_0_0", "fine1_348_0_0", "fine1_348_1_0", "fine1_372_0_0", "fine1_372_0_1", "fine1_372_1_0", "fine1_372_1_1", "fine1_396_0_0", "fine1_396_0_1", "fine1_396_1_0", "fine1_396_1_1", "fine1_420_0_0", "fine1_420_0_1", "fine1_420_1_0", "fine1_420_1_1", "fine1_444_0_0", "fine1_444_0_1", "fine1_444_1_0", "fine1_444_1_1", "fine1_468_0_0", "fine1_468_0_1", "fine1_468_1_0", "fine1_468_1_1", "fine1_492_0_0", "fine1_492_0_1", "fine1_492_1_0", "fine1_492_1_1", "fine1_516_0_0", "fine1_516_0_1", "fine1_516_1_0", "fine1_516_1_1", "fine1_540_0_0", "fine1_540_0_1", "fine1_540_1_0", "fine1_540_1_1", "fine1_564_0_0", "fine1_564_0_1", "fine1_564_1_0", "fine1_564_1_1", "fine1_588_0_0", "fine1_588_0_1", "fine1_588_1_0", "fine1_588_1_1", "fine1_612_0_0", "fine1_612_0_1", "fine1_612_1_0", "fine1_612_1_1", "fine1_636_0_0", "fine1_636_0_1", "fine1_636_1_0", "fine1_636_1_1", "fine1_660_0_0", "fine1_660_0_1", "fine1_660_1_0", "fine1_660_1_1", "fine1_684_0_0", "fine1_684_0_1", "fine1_684_1_0", "fine1_684_1_1", "fine1_708_0_0", "fine1_708_0_1", "fine1_708_1_0", "fine1_708_1_1", "fine1_732_0_0", "fine1_732_0_1", "fine1_732_1_0", "fine1_732_1_1", "fine1_756_0_0", "fine1_756_0_1", "fine1_756_1_0", "fine1_756_1_1", "fine1_780_0_0", "fine1_780_0_1", "fine1_780_1_0", "fine1_780_1_1", "fine1_804_0_0", "fine1_804_0_1", "fine1_804_1_0", "fine1_804_1_1", "fine1_828_0_0", "fine1_828_0_1", "fine1_828_1_0", "fine1_828_1_1", "fine1_852_0_0", "fine1_852_0_1", "fine1_852_1_0", "fine1_852_1_1", "fine1_876_0_0", "fine1_876_0_1", "fine1_876_1_0", "fine1_876_1_1", "fine1_900_0_0", "fine1_900_0_1", "fine1_900_1_0", "fine1_900_1_1", "fine1_924_0_0", "fine1_924_0_1", "fine1_924_1_0", "fine1_924_1_1", "fine1_948_0_0", "fine1_948_0_1", "fine1_948_1_0", "fine1_948_1_1", "fine1_972_0_0", "fine1_972_0_1", "fine1_972_1_0", "fine1_972_1_1", "fine1_996_0_0", "fine1_996_0_1", "fine1_996_1_0", "fine1_996_1_1", "fine1_1020_0_0", "fine1_1020_0_1", "fine1_1020_1_0", "fine1_1020_1_1", "fine1_1044_0_0", "fine1_1044_0_1", "fine1_1044_1_0", "fine1_1044_1_1", "fine1_1068_0_0", "fine1_1068_0_1", "fine1_1068_1_0", "fine1_1068_1_1", "fine1_1092_0_0", "fine1_1092_0_1", "fine1_1092_1_0", "fine1_1092_1_1", "fine1_1116_0_0", "fine1_1116_0_1", "fine1_1116_1_0", "fine1_1116_1_1", "fine1_1140_0_0", "fine1_1140_0_1", "fine1_1140_1_0", "fine1_1140_1_1", "fine1_1164_0_0", "fine1_1164_0_1", "fine1_1164_1_0", "fine1_1164_1_1", "fine1_1188_0_0", "fine1_1188_0_1", "fine1_1188_1_0", "fine1_1188_1_1", "fine1_1212_0_0", "fine1_1212_0_1", "fine1_1212_1_0", "fine1_1212_1_1", "fine1_1236_0_0", "fine1_1236_0_1", "fine1_1236_1_0", "fine1_1236_1_1", "fine1_1260_0_0", "fine1_1260_0_1", "fine1_1260_1_0", "fine1_1260_1_1", "fine1_1284_0_0", "fine1_1284_0_1", "fine1_1284_1_0", "fine1_1284_1_1", "fine1_1308_0_0", "fine1_1308_0_1", "fine1_1308_1_0", "fine1_1308_1_1", "fine1_1332_0_0", "fine1_1332_0_1", "fine1_1332_1_0", "fine1_1332_1_1", "fine1_1356_0_0", "fine1_1356_0_1", "fine1_1356_1_0", "fine1_1356_1_1", "fine1_1380_0_0", "fine1_1380_0_1", "fine1_1380_1_0", "fine1_1380_1_1", "fine1_1404_0_0", "fine1_1404_0_1", "fine1_1404_1_0", "fine1_1404_1_1", "fine1_1428_0_0", "fine1_1428_0_1", "fine1_1428_1_0", "fine1_1428_1_1", "fine1_1452_0_0", "fine1_1452_0_1", "fine1_1452_1_0", "fine1_1452_1_1", "fine1_1476_0_0", "fine1_1476_0_1", "fine1_1476_1_0", "fine1_1476_1_1", "fine1_1500_0_0", "fine1_1500_0_1", "fine1_1500_1_0", "fine1_1500_1_1", "fine1_1524_0_0", "fine1_1524_0_1", "fine1_1524_1_0", "fine1_1524_1_1", "fine1_1548_0_0", "fine1_1548_0_1", "fine1_1548_1_0", "fine1_1548_1_1", "fine1_1572_0_0", "fine1_1572_0_1", "fine1_1572_1_0", "fine1_1572_1_1", "fine1_1596_0_0", "fine1_1596_0_1", "fine1_1596_1_0", "fine1_1596_1_1", "fine1_1620_0_0", "fine1_1620_0_1", "fine1_1620_1_0", "fine1_1620_1_1", "fine1_1644_0_0", "fine1_1644_0_1", "fine1_1644_1_0", "fine1_1644_1_1", "fine1_1668_0_0", "fine1_1668_0_1", "fine1_1668_1_0", "fine1_1668_1_1", "fine1_1692_0_0", "fine1_1692_0_1", "fine1_1692_1_0", "fine1_1692_1_1", "fine1_1716_0_0", "fine1_1716_0_1", "fine1_1716_1_0", "fine1_1716_1_1", "fine1_1740_0_0", "fine1_1740_0_1", "fine1_1740_1_0", "fine1_1740_1_1", "fine1_1764_0_0", "fine1_1764_0_1", "fine1_1764_1_0", "fine1_1764_1_1", "fine1_1788_0_0", "fine1_1788_0_1", "fine1_1788_1_0", "fine1_1788_1_1", "fine1_1812_0_0", "fine1_1812_0_1", "fine1_1812_1_0", "fine1_1812_1_1", "fine1_1836_0_0", "fine1_1836_0_1", "fine1_1836_1_0", "fine1_1836_1_1", "fine1_1860_0_0", "fine1_1860_0_1", "fine1_1860_1_0", "fine1_1860_1_1", "fine1_1884_0_0", "fine1_1884_0_1", "fine1_1884_1_0", "fine1_1884_1_1", "fine1_1908_0_0", "fine1_1908_0_1", "fine1_1908_1_0", "fine1_1908_1_1", "fine1_1932_0_0", "fine1_1932_0_1", "fine1_1932_1_0", "fine1_1932_1_1", "fine1_1956_0_0", "fine1_1956_0_1", "fine1_1956_1_0", "fine1_1956_1_1", "fine1_1980_0_0", "fine1_1980_0_1", "fine1_1980_1_0", "fine1_1980_1_1", "fine1_2004_0_0", "fine1_2004_0_1", "fine1_2004_1_0", "fine1_2004_1_1", "fine1_2028_0_0", "fine1_2028_0_1", "fine1_2028_1_0", "fine1_2028_1_1", "fine1_2052_0_0", "fine1_2052_0_1", "fine1_2052_1_0", "fine1_2052_1_1", "fine1_2076_0_0", "fine1_2076_0_1", "fine1_2076_1_0", "fine1_2076_1_1", "fine1_2100_0_0", "fine1_2100_0_1", "fine1_2100_1_0", "fine1_2100_1_1", "fine1_2124_0_0", "fine1_2124_0_1", "fine1_2124_1_0", "fine1_2124_1_1", "fine1_2148_0_0", "fine1_2148_0_1", "fine1_2148_1_0", "fine1_2148_1_1", "fine1_2172_0_0", "fine1_2172_0_1", "fine1_2172_1_0", "fine1_2172_1_1", "fine1_2196_0_0", "fine1_2196_0_1", "fine1_2196_1_0", "fine1_2196_1_1", "fine1_2220_0_0", "fine1_2220_0_1", "fine1_2220_1_0", "fine1_2220_1_1", "fine1_2244_0_0", "fine1_2244_0_1", "fine1_2244_1_0", "fine1_2244_1_1", "fine1_2268_0_0", "fine1_2268_0_1", "fine1_2268_1_0", "fine1_2268_1_1", "fine1_2292_0_0", "fine1_2292_0_1", "fine1_2292_1_0", "fine1_2292_1_1", "fine1_2316_0_0", "fine1_2316_0_1", "fine1_2316_1_0", "fine1_2316_1_1", "fine1_2340_0_0", "fine1_2340_0_1", "fine1_2340_1_0", "fine1_2340_1_1", "fine1_2364_0_0", "fine1_2364_0_1", "fine1_2364_1_0", "fine1_2364_1_1", "fine1_2388_0_0", "fine1_2388_0_1", "fine1_2388_1_0", "fine1_2388_1_1", "fine1_2412_0_0", "fine1_2412_0_1", "fine1_2412_1_0", "fine1_2412_1_1", "fine1_2436_0_0", "fine1_2436_0_1", "fine1_2436_1_0", "fine1_2436_1_1", "fine1_2460_0_0", "fine1_2460_0_1", "fine1_2460_1_0", "fine1_2460_1_1", "fine1_2484_0_0", "fine1_2484_0_1", "fine1_2484_1_0", "fine1_2484_1_1", "fine1_2508_0_0", "fine1_2508_0_1", "fine1_2508_1_0", "fine1_2508_1_1", "fine1_2532_0_0", "fine1_2532_0_1", "fine1_2532_1_0", "fine1_2532_1_1", "fine1_2556_0_0", "fine1_2556_0_1", "fine1_2556_1_0", "fine1_2556_1_1", "fine1_2580_0_0", "fine1_2580_0_1", "fine1_2580_1_0", "fine1_2580_1_1", "fine1_2604_0_0", "fine1_2604_0_1", "fine1_2604_1_0", "fine1_2604_1_1", "fine1_2628_0_0", "fine1_2628_0_1", "fine1_2628_1_0", "fine1_2628_1_1", "fine1_2652_0_0", "fine1_2652_0_1", "fine1_2652_1_0", "fine1_2652_1_1", "fine1_2676_0_0", "fine1_2676_0_1", "fine1_2676_1_0", "fine1_2676_1_1", "fine1_2700_0_0", "fine1_2700_0_1", "fine1_2700_1_0", "fine1_2700_1_1", "fine1_2724_0_0", "fine1_2724_0_1", "fine1_2724_1_0", "fine1_2724_1_1", "fine1_2748_0_0", "fine1_2748_0_1", "fine1_2748_1_0", "fine1_2748_1_1", "fine1_2772_0_0", "fine1_2772_0_1", "fine1_2772_1_0", "fine1_2772_1_1", "fine1_2796_0_0", "fine1_2796_0_1", "fine1_2796_1_0", "fine1_2796_1_1", "fine1_2820_0_0", "fine1_2820_0_1", "fine1_2820_1_0", "fine1_2820_1_1", "fine1_2844_0_0", "fine1_2844_0_1", "fine1_2844_1_0", "fine1_2844_1_1", "fine1_2868_0_0", "fine1_2868_0_1", "fine1_2868_1_0", "fine1_2868_1_1", "fine1_2892_0_0", "fine1_2892_0_1", "fine1_2892_1_0", "fine1_2892_1_1", "fine1_2916_0_0", "fine1_2916_0_1", "fine1_2916_1_0", "fine1_2916_1_1", "fine1_2940_0_0", "fine1_2940_0_1", "fine1_2940_1_0", "fine1_2940_1_1", "fine1_2964_0_0", "fine1_2964_0_1", "fine1_2964_1_0", "fine1_2964_1_1", "fine1_2988_0_0", "fine1_2988_0_1", "fine1_2988_1_0", "fine1_2988_1_1", "fine1_3012_0_0", "fine1_3012_0_1", "fine1_3012_1_0", "fine1_3012_1_1", "fine1_3036_0_0", "fine1_3036_0_1", "fine1_3036_1_0", "fine1_3036_1_1", "fine1_3060_0_0", "fine1_3060_0_1", "fine1_3060_1_0", "fine1_3060_1_1", "fine1_3084_0_0", "fine1_3084_0_1", "fine1_3084_1_0", "fine1_3084_1_1", "fine1_3108_0_0", "fine1_3108_0_1", "fine1_3108_1_0", "fine1_3108_1_1", "fine1_3132_0_0", "fine1_3132_0_1", "fine1_3132_1_0", "fine1_3132_1_1", "fine1_3156_0_0", "fine1_3156_0_1", "fine1_3156_1_0", "fine1_3156_1_1", "fine1_3180_0_0", "fine1_3180_0_1", "fine1_3180_1_0", "fine1_3180_1_1", "fine1_3204_0_0", "fine1_3204_0_1", "fine1_3204_1_0", "fine1_3204_1_1", "fine1_3228_0_0", "fine1_3228_0_1", "fine1_3228_1_0", "fine1_3228_1_1", "fine1_3252_0_0", "fine1_3252_0_1", "fine1_3252_1_0", "fine1_3252_1_1", "fine1_3276_0_0", "fine1_3276_0_1", "fine1_3276_1_0", "fine1_3276_1_1", "fine1_3300_0_0", "fine1_3300_0_1", "fine1_3300_1_0", "fine1_3300_1_1", "fine1_3324_0_0", "fine1_3324_0_1", "fine1_3324_1_0", "fine1_3324_1_1", "fine1_3348_0_0", "fine1_3348_0_1", "fine1_3348_1_0", "fine1_3348_1_1", "fine1_3372_0_0", "fine1_3372_0_1", "fine1_3372_1_0", "fine1_3372_1_1", "fine1_3396_0_0", "fine1_3396_0_1", "fine1_3396_1_0", "fine1_3396_1_1", "fine1_3420_0_0", "fine1_3420_0_1", "fine1_3420_1_0", "fine1_3420_1_1", "fine1_3444_0_0", "fine1_3444_0_1", "fine1_3444_1_0", "fine1_3444_1_1", "fine1_3468_0_0", "fine1_3468_0_1", "fine1_3468_1_0", "fine1_3468_1_1", "fine1_3492_0_0", "fine1_3492_0_1", "fine1_3492_1_0", "fine1_3492_1_1", "fine1_3516_0_0", "fine1_3516_0_1", "fine1_3516_1_0", "fine1_3516_1_1", "fine1_3540_0_0", "fine1_3540_0_1", "fine1_3540_1_0", "fine1_3540_1_1", "fine1_3564_0_0", "fine1_3564_0_1", "fine1_3564_1_0", "fine1_3564_1_1", "fine1_3588_0_0", "fine1_3588_0_1", "fine1_3588_1_0", "fine1_3588_1_1", "fine1_3612_0_0", "fine1_3612_0_1", "fine1_3612_1_0", "fine1_3612_1_1", "fine1_3636_0_0", "fine1_3636_0_1", "fine1_3636_1_0", "fine1_3636_1_1", "fine1_3660_0_0", "fine1_3660_0_1", "fine1_3660_1_0", "fine1_3660_1_1", "fine1_3684_0_0", "fine1_3684_0_1", "fine1_3684_1_0", "fine1_3684_1_1", "fine1_3708_0_0", "fine1_3708_0_1", "fine1_3708_1_0", "fine1_3708_1_1", "fine1_3732_0_0", "fine1_3732_0_1", "fine1_3732_1_0", "fine1_3732_1_1", "fine1_3756_0_0", "fine1_3756_0_1", "fine1_3756_1_0", "fine1_3756_1_1", "fine1_3780_0_0", "fine1_3780_0_1", "fine1_3780_1_0", "fine1_3780_1_1", "fine1_3804_0_0", "fine1_3804_0_1", "fine1_3804_1_0", "fine1_3804_1_1", "fine1_3828_0_0", "fine1_3828_0_1", "fine1_3828_1_0", "fine1_3828_1_1", "fine1_3852_0_0", "fine1_3852_0_1", "fine1_3852_1_0", "fine1_3852_1_1", "fine1_3876_0_0", "fine1_3876_0_1", "fine1_3876_1_0", "fine1_3876_1_1", "fine1_3900_0_0", "fine1_3900_0_1", "fine1_3900_1_0", "fine1_3900_1_1", "fine1_3924_0_0", "fine1_3924_0_1", "fine1_3924_1_0", "fine1_3924_1_1", "fine1_3948_0_0", "fine1_3948_0_1", "fine1_3948_1_0", "fine1_3948_1_1", "fine1_3972_0_0", "fine1_3972_0_1", "fine1_3972_1_0", "fine1_3972_1_1", "fine1_3996_0_0", "fine1_3996_0_1", "fine1_3996_1_0", "fine1_3996_1_1", "fine1_4020_0_0", "fine1_4020_0_1", "fine1_4020_1_0", "fine1_4020_1_1", "fine1_4044_0_0", "fine1_4044_0_1", "fine1_4044_1_0", "fine1_4044_1_1", "fine1_4068_0_0", "fine1_4068_0_1", "fine1_4068_1_0", "fine1_4068_1_1", "fine1_4092_0_0", "fine1_4092_0_1", "fine1_4092_1_0", "fine1_4092_1_1", "fine1_4116_0_1", "fine1_4116_1_0", "fine1_4116_1_1", "fine1_4140_1_0", "fine1_4140_1_1", "fine1_4164_1_0", "fine1_4164_1_1", "fine1_4188_1_1"], "about": "The whole of PHerc0332, as TurnLinks numbered it without any mark. The solver runs in this page, and your marks stay in this browser until you save or send them. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>", "high": 37.08, "small": {"whole": true, "tall": 4, "across": 64, "windings": 80, "low": -62, "ink": false}, "down": false, "outward": -1, "first": -58, "witnesses": ["sheetwalk", "scrollturns"], "ratio": 8, "um": 2.399, "volume": "PHerc0332/volumes/20251211183505-2.399um-0.2m-78keV-masked.zarr", "start": [3511.0, 757.0, 1098.0], "send": "https://github.com/marttibot/turnlinks-data/issues/new", "ideas": [{"names": ["scrollturns"], "more": 1, "planes": [528, 2640], "places": [{"points": [[2244.0, 979.0, 1480.9], [2244.0, 934.1, 1546.8]], "has": 4, "counts": {"sheetwalk": 4, "scrollturns": 5}}, {"points": [[1764.0, 1180.9, 605.7], [1764.0, 1227.7, 620.1]], "has": 4, "counts": {"scrollturns": 5}}, {"points": [[2268.0, 734.0, 639.8], [2268.0, 734.3, 590.0]], "has": 4, "counts": {"sheetwalk": 4, "scrollturns": 5}}, {"points": [[1788.0, 1263.7, 1362.0], [1788.0, 1300.3, 1380.1]], "has": 4, "counts": {"sheetwalk": 4, "scrollturns": 5}}], "heights": [{"points": [[732.0, 906.3, 1510.1], [732.0, 945.3, 1558.4]], "has": 5}, {"points": [[1476.0, 1041.9, 1460.4], [1476.0, 1022.6, 1509.9]], "has": 5}, {"points": [[1716.0, 1132.2, 581.8], [1716.0, 1101.2, 539.9]], "has": 4}, {"points": [[2292.0, 1374.6, 1157.4], [2292.0, 1396.1, 1225.6]], "has": 7}], "changed": 350014}, {"names": ["scrollturns"], "more": 1, "planes": [2064, 3408], "places": [{"points": [[3204.0, 1178.7, 1017.6], [3204.0, 1207.2, 1028.4]], "has": 2, "counts": {"sheetwalk": 2, "scrollturns": 3}}, {"points": [[3204.0, 943.1, 995.5], [3204.0, 923.9, 986.7]], "has": 2, "counts": {"sheetwalk": 2, "scrollturns": 3}}, {"points": [[3108.0, 1036.2, 1169.1], [3108.0, 1029.4, 1196.8]], "has": 2, "counts": {"sheetwalk": 2, "scrollturns": 3}}, {"points": [[3060.0, 1051.7, 1176.7], [3060.0, 1038.2, 1211.5]], "has": 2, "counts": {"sheetwalk": 2, "scrollturns": 3}}], "heights": [{"points": [[2316.0, 923.0, 902.8], [2316.0, 895.4, 906.5]], "has": 3}, {"points": [[2676.0, 1120.4, 992.7], [2676.0, 1156.7, 997.7]], "has": 3}, {"points": [[3204.0, 943.1, 995.5], [3204.0, 923.9, 986.7]], "has": 2}], "changed": 62957}, {"names": ["scrollturns"], "more": 2, "planes": [3408, 4176], "places": [{"points": [[3444.0, 1051.7, 960.6], [3444.0, 1018.5, 890.7]], "has": 5, "counts": {"scrollturns": 7}}, {"points": [[3876.0, 1078.5, 1191.1], [3876.0, 1152.5, 1211.4]], "has": 6, "counts": {"sheetwalk": 5, "scrollturns": 8}}, {"points": [[3876.0, 1111.2, 1087.2], [3876.0, 1176.9, 1055.7]], "has": 6, "counts": {"scrollturns": 8}}, {"points": [[3972.0, 894.9, 1199.9], [3972.0, 876.8, 1266.1]], "has": 6, "counts": {"sheetwalk": 5, "scrollturns": 8}}], "heights": [{"points": [[3684.0, 1151.8, 1177.2], [3684.0, 1187.7, 1189.7]], "has": 3}, {"points": [[4020.0, 1025.7, 1218.1], [4020.0, 1053.8, 1272.4]], "has": 6}], "changed": 24349}, {"names": ["sheetwalk"], "more": -1, "planes": [528, 3600], "places": [{"points": [[1716.0, 1178.0, 1450.7], [1716.0, 1230.1, 1432.0]], "has": 2, "counts": {"sheetwalk": 1, "scrollturns": 1}}, {"points": [[1740.0, 756.7, 777.3], [1740.0, 756.2, 743.9]], "has": 2, "counts": {"sheetwalk": 1, "scrollturns": 2}}, {"points": [[1716.0, 704.4, 1135.4], [1716.0, 695.6, 1183.0]], "has": 2, "counts": {"sheetwalk": 1}}, {"points": [[1692.0, 1422.1, 967.1], [1692.0, 1431.1, 996.2]], "has": 2, "counts": {"sheetwalk": 1, "scrollturns": 2}}], "heights": [{"points": [[732.0, 1468.6, 1131.1], [732.0, 1508.7, 1128.6]], "has": 4}, {"points": [[1452.0, 1391.9, 938.8], [1452.0, 1393.6, 888.1]], "has": 4}, {"points": [[1740.0, 756.7, 777.3], [1740.0, 756.2, 743.9]], "has": 2}, {"points": [[2388.0, 1419.1, 1071.6], [2388.0, 1436.4, 1087.0]], "has": 4}, {"points": [[2940.0, 1410.4, 924.4], [2940.0, 1429.6, 898.2]], "has": 3}, {"points": [[3420.0, 1205.2, 1433.3], [3420.0, 1243.3, 1422.7]], "has": 3}], "changed": 490287}, {"names": ["sheetwalk"], "more": -1, "planes": [912, 1872], "places": [{"points": [[1860.0, 666.5, 635.2], [1860.0, 665.1, 609.8]], "has": 2, "counts": {"sheetwalk": 1}}, {"points": [[1740.0, 1112.5, 1561.6], [1740.0, 1142.1, 1544.0]], "has": 2, "counts": {"sheetwalk": 1, "scrollturns": 1}}, {"points": [[1740.0, 1402.5, 691.4], [1740.0, 1429.5, 738.1]], "has": 2, "counts": {"sheetwalk": 1}}, {"points": [[1692.0, 994.0, 1585.4], [1692.0, 1057.6, 1606.9]], "has": 2, "counts": {"sheetwalk": 1}}], "heights": [{"points": [[1188.0, 561.5, 1133.7], [1188.0, 536.5, 1169.1]], "has": 4}, {"points": [[1860.0, 666.5, 635.2], [1860.0, 665.1, 609.8]], "has": 2}], "changed": 15755}, {"names": ["sheetwalk"], "more": -1, "planes": [3216, 3984], "places": [{"points": [[3972.0, 898.0, 1342.9], [3972.0, 917.7, 1366.8]], "has": 3, "counts": {"sheetwalk": 2}}, {"points": [[3300.0, 1289.4, 1209.3], [3300.0, 1310.6, 1194.1]], "has": 2, "counts": {"sheetwalk": 1}}, {"points": [[3228.0, 1139.7, 823.2], [3228.0, 1165.6, 825.0]], "has": 2, "counts": {"sheetwalk": 1, "scrollturns": 1}}, {"points": [[3420.0, 843.2, 887.1], [3420.0, 821.8, 892.7]], "has": 2, "counts": {"sheetwalk": 1}}], "heights": [{"points": [[3516.0, 1073.3, 895.4], [3516.0, 1082.3, 838.7]], "has": 6}, {"points": [[3852.0, 719.2, 940.1], [3852.0, 717.3, 915.4]], "has": 3}], "changed": 52454}, {"names": ["sheetwalk"], "more": -1, "planes": [3408, 4176], "places": [{"points": [[3516.0, 1016.0, 1170.4], [3516.0, 1015.2, 1238.5]], "has": 7, "counts": {"sheetwalk": 6, "scrollturns": 8}}, {"points": [[3444.0, 1031.9, 1151.8], [3444.0, 1025.0, 1214.2]], "has": 7, "counts": {"sheetwalk": 6}}, {"points": [[3996.0, 1084.5, 1013.7], [3996.0, 1115.0, 983.5]], "has": 4, "counts": {"sheetwalk": 3, "scrollturns": 5}}, {"points": [[3852.0, 878.6, 990.5], [3852.0, 838.1, 946.0]], "has": 4, "counts": {"sheetwalk": 3}}], "heights": [{"points": [[3804.0, 1134.4, 1132.8], [3804.0, 1154.5, 1130.3]], "has": 2}, {"points": [[3996.0, 1107.5, 1165.8], [3996.0, 1158.3, 1159.8]], "has": 4}], "changed": 17029}, {"names": ["sheetwalk"], "more": -1, "planes": [3024, 3600], "places": [{"points": [[3252.0, 1240.6, 1478.6], [3252.0, 1278.2, 1468.6]], "has": 2, "counts": {"sheetwalk": 1, "scrollturns": 1}}, {"points": [[3204.0, 1019.6, 1494.8], [3204.0, 1077.9, 1510.1]], "has": 2, "counts": {"sheetwalk": 1, "scrollturns": 1}}, {"points": [[3276.0, 1457.6, 934.5], [3276.0, 1453.4, 914.2]], "has": 2, "counts": {"sheetwalk": 1, "scrollturns": -1}}, {"points": [[3300.0, 1083.9, 566.8], [3300.0, 1072.1, 537.2]], "has": 2, "counts": {"sheetwalk": 1}}], "heights": [{"points": [[3156.0, 826.8, 1499.6], [3156.0, 824.1, 1513.9]], "has": 2}, {"points": [[3468.0, 1309.3, 1416.5], [3468.0, 1293.5, 1448.1]], "has": 3}], "changed": 132131}], "close": [{"name": "close_0", "z": 2244, "x": 11573, "y": 7323, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_1", "z": 1764, "x": 4365, "y": 9305, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_2", "z": 2268, "x": 4381, "y": 5544, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_3", "z": 1788, "x": 10430, "y": 9927, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_4", "z": 3204, "x": 7646, "y": 9214, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_5", "z": 3204, "x": 7391, "y": 7139, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_6", "z": 3108, "x": 8926, "y": 7933, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_7", "z": 3060, "x": 9015, "y": 8030, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_8", "z": 3444, "x": 6867, "y": 7951, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_9", "z": 3876, "x": 9072, "y": 8595, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_10", "z": 3876, "x": 8034, "y": 8823, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_11", "z": 3972, "x": 9326, "y": 6757, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_12", "z": 1716, "x": 10993, "y": 9303, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_13", "z": 1740, "x": 5547, "y": 5722, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_14", "z": 1716, "x": 8736, "y": 5271, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_15", "z": 1692, "x": 7315, "y": 11083, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_16", "z": 1860, "x": 4442, "y": 4997, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_17", "z": 1740, "x": 11884, "y": 8689, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_18", "z": 1740, "x": 5180, "y": 10999, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_19", "z": 1692, "x": 12231, "y": 7877, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_20", "z": 3972, "x": 10301, "y": 6933, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_21", "z": 3300, "x": 9076, "y": 10071, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_22", "z": 3228, "x": 6055, "y": 8892, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_23", "z": 3420, "x": 6581, "y": 6331, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_24", "z": 3516, "x": 9098, "y": 7795, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_25", "z": 3444, "x": 8926, "y": 7898, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_26", "z": 3996, "x": 7451, "y": 8469, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_27", "z": 3852, "x": 7208, "y": 6537, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_28", "z": 3252, "x": 11251, "y": 9746, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_29", "z": 3204, "x": 11482, "y": 8061, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_30", "z": 3276, "x": 6857, "y": 11315, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_31", "z": 3300, "x": 3878, "y": 8295, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_32", "z": 2844, "x": 6606, "y": 11942, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_33", "z": 3156, "x": 5062, "y": 10487, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_34", "z": 3876, "x": 6410, "y": 8038, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_35", "z": 3996, "x": 11613, "y": 9047, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_36", "z": 3036, "x": 5292, "y": 5066, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_37", "z": 3996, "x": 6535, "y": 11005, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_38", "z": 2364, "x": 6397, "y": 10908, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_39", "z": 1716, "x": 3431, "y": 7545, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_40", "z": 2796, "x": 10685, "y": 10053, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_41", "z": 2796, "x": 3077, "y": 7059, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_42", "z": 2484, "x": 3938, "y": 8571, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_43", "z": 564, "x": 3641, "y": 8992, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_44", "z": 2244, "x": 12675, "y": 6601, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_45", "z": 3348, "x": 4449, "y": 10005, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_46", "z": 2436, "x": 9298, "y": 10956, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_47", "z": 3228, "x": 6929, "y": 9533, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_48", "z": 2556, "x": 7026, "y": 4376, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_49", "z": 2316, "x": 8357, "y": 5138, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_50", "z": 2796, "x": 12208, "y": 8545, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_51", "z": 3924, "x": 8363, "y": 12317, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_52", "z": 3204, "x": 5942, "y": 11433, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_53", "z": 2436, "x": 11277, "y": 9042, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_54", "z": 1524, "x": 12082, "y": 6666, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_55", "z": 2724, "x": 7350, "y": 4716, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_56", "z": 3996, "x": 8654, "y": 10358, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_57", "z": 1068, "x": 6312, "y": 11474, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_58", "z": 2556, "x": 12141, "y": 7571, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_59", "z": 3636, "x": 11684, "y": 8433, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_60", "z": 2676, "x": 3564, "y": 8103, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_61", "z": 1116, "x": 9834, "y": 4812, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_62", "z": 2364, "x": 11802, "y": 8073, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_63", "z": 1476, "x": 4033, "y": 8556, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_64", "z": 2556, "x": 11197, "y": 8893, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_65", "z": 2076, "x": 3136, "y": 7590, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_66", "z": 444, "x": 4028, "y": 8600, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_67", "z": 924, "x": 10201, "y": 10925, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_68", "z": 636, "x": 3576, "y": 7098, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_69", "z": 684, "x": 6446, "y": 10489, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_70", "z": 2244, "x": 4920, "y": 5530, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_71", "z": 3612, "x": 11226, "y": 6138, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_72", "z": 2412, "x": 5030, "y": 8443, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_73", "z": 876, "x": 4056, "y": 8979, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_74", "z": 2076, "x": 12612, "y": 6633, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_75", "z": 1404, "x": 3677, "y": 6657, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_76", "z": 1164, "x": 3003, "y": 6551, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_77", "z": 4116, "x": 10201, "y": 10373, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_78", "z": 2364, "x": 4032, "y": 9521, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_79", "z": 564, "x": 6519, "y": 10608, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_80", "z": 2652, "x": 4469, "y": 9963, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_81", "z": 1692, "x": 5948, "y": 5700, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_82", "z": 2436, "x": 10398, "y": 5247, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_83", "z": 1116, "x": 7394, "y": 5141, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_84", "z": 2196, "x": 8320, "y": 4722, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_85", "z": 2484, "x": 3492, "y": 6655, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_86", "z": 1764, "x": 7290, "y": 5333, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_87", "z": 2604, "x": 9869, "y": 11012, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_88", "z": 3996, "x": 12207, "y": 8058, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_89", "z": 3228, "x": 3493, "y": 8135, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_90", "z": 3204, "x": 7863, "y": 4327, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_91", "z": 1116, "x": 4452, "y": 9974, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_92", "z": 636, "x": 8852, "y": 11005, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_93", "z": 2364, "x": 5383, "y": 4209, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_94", "z": 2268, "x": 6432, "y": 4592, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_95", "z": 3804, "x": 4138, "y": 9358, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_96", "z": 3492, "x": 5387, "y": 9483, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_97", "z": 3804, "x": 12116, "y": 6627, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_98", "z": 2076, "x": 8221, "y": 11534, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_99", "z": 3804, "x": 4895, "y": 7664, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_100", "z": 2316, "x": 9309, "y": 11386, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_101", "z": 3612, "x": 3476, "y": 8017, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_102", "z": 3996, "x": 5492, "y": 5733, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_103", "z": 1716, "x": 6895, "y": 10977, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_104", "z": 3804, "x": 10282, "y": 10016, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_105", "z": 1692, "x": 2482, "y": 7089, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_106", "z": 1404, "x": 6015, "y": 10881, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_107", "z": 2076, "x": 10302, "y": 10908, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_108", "z": 2268, "x": 7967, "y": 11451, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_109", "z": 1524, "x": 10710, "y": 9968, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_110", "z": 3804, "x": 6466, "y": 11360, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_111", "z": 3444, "x": 8364, "y": 9531, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_112", "z": 1284, "x": 11803, "y": 7165, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_113", "z": 3804, "x": 5574, "y": 9081, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_114", "z": 1236, "x": 10851, "y": 9567, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_115", "z": 3996, "x": 10293, "y": 3859, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_116", "z": 2004, "x": 5477, "y": 11334, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_117", "z": 756, "x": 6367, "y": 5752, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_118", "z": 3012, "x": 2671, "y": 7047, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_119", "z": 1596, "x": 4010, "y": 9557, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_120", "z": 3684, "x": 11248, "y": 7195, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_121", "z": 2748, "x": 12145, "y": 5575, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_122", "z": 636, "x": 7391, "y": 10974, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_123", "z": 2964, "x": 9826, "y": 11777, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_124", "z": 3084, "x": 11652, "y": 7597, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_125", "z": 2244, "x": 6476, "y": 5685, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_126", "z": 636, "x": 6945, "y": 5240, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_127", "z": 1116, "x": 3470, "y": 8178, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_128", "z": 948, "x": 5081, "y": 6673, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_129", "z": 876, "x": 6435, "y": 10534, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_130", "z": 1596, "x": 3458, "y": 7614, "wide": 1083, "high": 666, "step": 0.125}, {"name": "close_131", "z": 1836, "x": 5910, "y": 10563, "wide": 1083, "high": 666, "step": 0.125}]}, $ = id => document.getElementById(id), C = $("c"), G = C.getContext("2d");
+// neighbouring windings must look different: eight colours in turn, no two alike side by side
+const COLOURS = ["#4f9bff", "#ff9142", "#3fcf98", "#ff6b8a", "#f2ca36", "#b48bff", "#36d1e6", "#a9d957"], CM2 = 0.0011;
+const N = n => Math.round(n).toLocaleString("en-US");
+const TOUCH = matchMedia("(pointer: coarse)").matches, NARROW = matchMedia("(max-width: 760px)"), STEP = A.planes ? A.planes[1] - A.planes[0] : 4;
+let view = { x: A.size[2] / 2, y: A.size[1] / 2, s: 0.2 }, z = Math.round((A.z0 + A.z1) / 2), P = null, K = null;  // pieces and numbers of the plane
+let mode = "across", points = [], numbers = [], marks = [], flash = null, over = null, B = null, hidden = false, doubts = null, at = -1, ring = null, busy = false, mouse = null, told = null;
+let held = false, KB = null, SHOW = null, O = null, SHIFT = 0, T = null;  // B is held: the numbers before the last answer. SHOW: whose numbers the section has (null: ours), O: these, SHIFT: what makes them ours at the place in question. T: where two sheets have one number
+const NODE = new WeakMap(), NONE = -32768;  // the piece on which a point was clicked
+let trying = null, NEW = null;  // what T would do is being found out; the dots that the last answer has brought to this plane
+let SINK = 0;  // A.first is what the innermost winding is called by the solver. The last answer has changed that by so much
+const numbersAt = async z => (await S.numbers(z)).map(v => v - A.first + 1), core = r => { if (r && r.first !== undefined) { SINK = r.first - A.first; A.first = r.first; } };  // on the page the innermost winding is 1
+
+// ---- data. The solver sits behind six questions: in tl_live.py on this computer, or in the page itself (web/)
+const ask = async path => (await fetch(path)).arrayBuffer(), post = async (what, data) => (await fetch("/" + what, { method: "POST", headers: { "X-TurnLinks": "live" }, body: JSON.stringify(data) })).json();
+let S = {
+  tile: (l, plane, row, col) => `/ct/${l}/${plane}/${row}/${col}`,
+  async plane(plane) { const b = await ask("/plane/" + plane), n = new Int32Array(b, 0, 1)[0]; return { n, f: new Float32Array(b, 4, 4 * n), node: new Int32Array(b, 4 + 16 * n, n) }; },
+  numbers: async plane => new Int32Array(await ask("/numbers/" + plane)),
+  others: async (plane, by) => new Int32Array(await ask(`/others/${by}/${plane}`)),
+  before: async plane => new Int32Array(await ask("/before/" + plane)),
+  breaks: async plane => new Float32Array(await ask("/breaks/" + plane)),
+  mark: m => post("mark", m),
+  undo: k => post("undo", k === undefined ? {} : { mark: k }),
+  effect: column => post("effect", { column }),
+  quit: () => post("quit", {}),
+  marks: async () => (await (await fetch("/marks")).json()).marks,
+  doubts: async () => (await fetch("/doubts")).json(),
+  tears: async () => (await fetch("/tears")).json(),
+  suggestions: async () => (await fetch("/suggestions")).json(),
+  finish: () => post("finish", {}),
+  flat: async (point, by) => (await post("flat", { point, by })).there,
+  take: column => post("take", { column }),
+  surface: () => post("surface", {}),
+  flatShare: async () => (await fetch("/flat")).json(),
+  flatRead: async () => flatParts(await ask("/flat/read")),
+};
+// The solver in the page itself: live.wasm (web/live_wasm.cpp) and the solved problem (web/export_live.py). MIT licence.
+// The same rules as in src/tl_live.py.
+const LAYER = 24, SURE = 100, PULL = 24000, HEIGHT = 2.2, BESIDE = 17;
+let X_, Q, layerOf;  // the program, the pieces of sheet, and which of them lie in every layer
+const gunzip = b => new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+async function unpack(name) {
+  const r = await fetch(name);  // packed with gzip
+  if (!r.ok) throw new Error(name + " did not come");
+  const all = Number(r.headers.get("Content-Length")) || A.bytes[name], parts = []; let got = 0;
+  const reader = r.body.getReader();
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; coming(name, got / all); }
+  return gunzip(new Blob(parts));
+}
+const shares = {};
+function coming(name, share) {
+  shares[name] = Math.min(1, share); let sum = 0, all = 0;
+  for (const k in A.bytes) { sum += A.bytes[k] * (shares[k] || 0); all += A.bytes[k]; }
+  $("time").textContent = Math.round(100 * sum / all) + " %"; $("what").textContent = `The solved problem is coming, ${(all / 1e6).toFixed(0)} MB.`;
+}
+const join = (bytes, n, k) => {  // numbers whose first bytes lie together, then their second ones ...
+  const out = new Uint8Array(n * k); for (let j = 0; j < k; j++) for (let i = 0, o = j * n; i < n; i++) out[i * k + j] = bytes[o + i]; return out.buffer;
+};
+const three = (bytes, n) => { const out = new Int32Array(n); for (let i = 0; i < n; i++) out[i] = bytes[i] | bytes[n + i] << 8 | bytes[2 * n + i] << 24 >> 8; return out; };  // numbers of 3 bytes
+const loaded = (async () => {
+  const empty = () => 0, wasi = new Proxy({}, { get: () => empty });
+  const program = WebAssembly.instantiateStreaming ? WebAssembly.instantiateStreaming(fetch("live.wasm"), { wasi_snapshot_preview1: wasi }) : fetch("live.wasm").then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b, { wasi_snapshot_preview1: wasi }));
+  const [w, g, p, s] = await Promise.all([program, unpack("graph.bin"), unpack("pieces.bin"), (A.witnesses || []).length ? unpack("said.bin") : null]);
+  X_ = w.instance.exports; if (X_._initialize) X_._initialize();
+  // ---- pieces: x, y in 1/8 voxel, z in the layer in 1/8, normal in 1/127 (outward), layer
+  const n = A.pieces, b = new Uint8Array(p); let o = 0; const take = (k, T) => { const v = new T(join(b.subarray(o, o + n * k), n, k)); o += n * k; return v; };
+  const x = take(2, Uint16Array), y = take(2, Uint16Array), dz = take(1, Uint8Array), nz = take(1, Int8Array), ny = take(1, Int8Array), nx = take(1, Int8Array), layer = take(1, Uint8Array);
+  Q = { x: Float32Array.from(x, v => v / 8), y: Float32Array.from(y, v => v / 8), z: new Float32Array(n), nz, ny, nx, layer };
+  layerOf = Array.from({ length: A.layers }, () => []);
+  for (let i = 0; i < n; i++) { Q.z[i] = (A.layer0 + layer[i]) * LAYER + dz[i] / 8; layerOf[layer[i]].push(i); }
+  // ---- the problem: relations of every node, then their columns
+  const G_ = new Uint8Array(g), m = A.relations; let q = 0; const col = (count, k) => { const v = join(G_.subarray(q, q + count * k), count, k); q += count * k; return v; };
+  const label = new Int8Array(col(n, 1)), many = new Uint8Array(col(n, 1)), far = three(G_.subarray(q, q += 3 * m), m), lo = new Uint16Array(col(m, 2)), hi = new Uint16Array(col(m, 2)), force = new Int16Array(col(m, 2)), r = new Int8Array(col(m, 1));
+  const at = bytes => X_.room(bytes), L = at(4 * n), a = at(4 * m), bb = at(4 * m), f = at(4 * m), l = at(2 * m), h = at(2 * m), rr = at(2 * m), B_ = X_.memory.buffer;
+  new Int32Array(B_, L, n).set(label); new Int32Array(B_, f, m).set(force); new Uint16Array(B_, l, m).set(lo); new Uint16Array(B_, h, m).set(hi); new Int16Array(B_, rr, m).set(r);
+  const pa = new Int32Array(B_, a, m), pb = new Int32Array(B_, bb, m);
+  for (let i = 0, k = 0; i < n; i++) for (let c = 0; c < many[i]; c++, k++) { pa[k] = i; pb[k] = i + far[k]; }
+  Q.a = pa.slice(); Q.b = pb.slice(); Q.link = new Uint8Array(m); for (let k = 0; k < m; k++) Q.link[k] = lo[k] === hi[k] && lo[k] > 0.2 * A.sc ? 1 : 0; Q.w = lo;
+  Q.said = []; Q.sure = [];  // what other unrollings say: the number there, and how sure it is
+  if (s) { const S_ = new Uint8Array(s); A.witnesses.forEach((_, j) => { const less = new Int16Array(join(S_.subarray(3 * n * j, 3 * n * j + 2 * n), n, 2)); Q.said.push(Int32Array.from(less, (v, i) => label[i] - v)); Q.sure.push(S_.slice(3 * n * j + 2 * n, 3 * n * (j + 1))); }); }
+  Q.first = label;  // the numbers that the pictures are sorted by
+  if (!X_.begin(n, m, L, a, bb, f, l, h, rr)) throw new Error("the problem is not solved");
+  for (const v of [L, a, bb, f, l, h, rr]) X_.give_back(v);
+  $("time").textContent = "Ready"; $("what").innerHTML = `<b>${N(n)} pieces of sheet</b> are numbered, all in this page. Where the colours are wrong, set a mark: all numbers follow at once.`;
+})();
+loaded.catch(e => { $("time").textContent = "It did not start"; $("what").textContent = String(e.message || e); });
+
+const numberOf = () => new Int32Array(X_.memory.buffer, X_.labels(), A.pieces);
+let seen_ = null, lately = { nodes: new Int32Array(0), before: new Int32Array(0) };  // all numbers after the last answer; what it has changed, and what that was before
+function remember(changed) {
+  if (!seen_) seen_ = Int32Array.from(Q.first);
+  const nodes = changed ? new Int32Array(X_.memory.buffer, X_.which(), changed).slice() : new Int32Array(0), k = numberOf(), before = nodes.map(i => seen_[i]);
+  for (const i of nodes) seen_[i] = k[i]; lately = { nodes, before };
+}
+let inner = null;  // the pieces next to the core, eight windings: { at, was: their numbers at first, began, now: what the innermost winding was and is called }
+function named(r) {  // the solver knows differences only, and moves the smaller side. If nearly all pieces next to the core have moved by one, then it is everything else that has another number. As in src/tl_live.py
+  if (!inner) { const at = []; Q.first.forEach((v, i) => { if (v < A.first + 8) at.push(i); }); inner = { at, was: at.map(i => Q.first[i]), began: A.first, now: A.first }; }
+  const k = numberOf(), many = new Map(), was = inner.now; inner.at.forEach((i, j) => { const d = k[i] - inner.was[j]; many.set(d, (many.get(d) || 0) + 1); });
+  for (const [d, n] of many) if (n > 0.9 * inner.at.length) inner.now = inner.began + d;
+  const shift = inner.now - was; let same = 0; if (shift) lately.nodes.forEach((i, j) => { if (k[i] - lately.before[j] === shift) same++; });
+  return { ...r, first: inner.now, shift, moved: shift ? A.pieces - same : r.changed };
+}
+function coreAt(z) {
+  const c = A.core; let i = 0; while (i < c.length - 2 && c[i + 1][0] < z) i++;
+  const t = Math.min(1, Math.max(0, (z - c[i][0]) / (c[i + 1][0] - c[i][0]))); return [c[i][1] + t * (c[i + 1][1] - c[i][1]), c[i][2] + t * (c[i + 1][2] - c[i][2])];
+}
+const turn = (x, y, z) => { const o = coreAt(z); return Math.atan2(y - o[1], x - o[0]) / (2 * Math.PI); };
+const steps = a => A.sense * Math.floor(a - A.cut), turnOf = i => turn(Q.x[i], Q.y[i], Q.z[i]), near1 = d => d - Math.round(d);
+function under(z, y, x) {
+  let best = -1, least = Infinity; const l0 = Math.floor(z / LAYER) - A.layer0;
+  for (let l = Math.max(0, l0 - 1); l <= Math.min(A.layers - 1, l0 + 1); l++) for (const i of layerOf[l]) {
+    const dx = x - Q.x[i], dy = y - Q.y[i]; if (Math.abs(dx) > 19 || Math.abs(dy) > 19) continue;
+    const dz = z - Q.z[i], h = Math.abs((dz * Q.nz[i] + dy * Q.ny[i] + dx * Q.nx[i]) / 127); if (h >= HEIGHT) continue;
+    const s = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - h * h)); if (s > BESIDE + 2) continue;
+    if (h + 0.05 * s < least) { least = h + 0.05 * s; best = i; }
+  }
+  return best;
+}
+function around(j, radius) {  // pieces of the same sheet around one, by the numbers as they are now
+  const out = [], k = numberOf(), aj = turnOf(j), sheet = k[j] - steps(aj), l0 = Q.layer[j];
+  for (let l = Math.max(0, l0 - 2); l <= Math.min(A.layers - 1, l0 + 2); l++) for (const i of layerOf[l]) {
+    const dx = Q.x[i] - Q.x[j], dy = Q.y[i] - Q.y[j], dz = Q.z[i] - Q.z[j]; if (Math.abs(dx) > radius || Math.abs(dy) > radius || dx * dx + dy * dy + dz * dz > radius * radius) continue;
+    if (Math.abs((dz * Q.nz[j] + dy * Q.ny[j] + dx * Q.nx[j]) / 127) >= 3 + 0.08 * radius) continue;
+    if (k[i] - steps(aj + near1(turnOf(i) - aj)) === sheet) out.push(i);
+  }
+  return out;
+}
+const kept = [];  // the marks: points, numbers, places of their relations; null = taken away
+const apart = (k, q) => { const a = Q.a[q], b = Q.b[q], t = turnOf(a); return k[a] - steps(t) !== k[b] - steps(t + near1(turnOf(b) - t)); };  // do the two ends of a link have different numbers, over the cut as well?
+function heaviest(some, most, cell = 60) {  // where most of the weight of such links lies, no two places close together: [z, y, x, weight]. The more other unrollings have one sheet there, the more a link counts
+  const heap = new Map();
+  for (let q = 0; q < Q.a.length; q++) if (Q.link[q] && some(q)) {
+    const a = Q.a[q], b = Q.b[q], t = turnOf(a), s = steps(t), r = steps(t + near1(turnOf(b) - t)), w = Q.w[q] * (Q.said.length ? 0.2 + Q.said.reduce((sum, v, j) => sum + (v[a] - s === v[b] - r ? Math.min(Q.sure[j][a], Q.sure[j][b]) / 15 : 0), 0) : 1);
+    const key = Math.floor(Q.z[a] / cell) + "," + Math.floor(Q.y[a] / cell) + "," + Math.floor(Q.x[a] / cell); let c = heap.get(key); if (!c) heap.set(key, c = [0, 0, 0, 0]);
+    c[0] += w * Q.z[a]; c[1] += w * Q.y[a]; c[2] += w * Q.x[a]; c[3] += w;
+  }
+  const out = [];
+  for (const c of [...heap.values()].map(c => [c[0] / c[3], c[1] / c[3], c[2] / c[3], c[3]]).sort((a, b) => b[3] - a[3])) {
+    if (out.every(o => Math.max(Math.abs(c[0] - o[0]), Math.abs(c[1] - o[1]), Math.abs(c[2] - o[2])) > 1.5 * cell)) out.push(c);
+    if (out.length === most) break;
+  }
+  return out;
+}
+let quit = false, pace = 4e6;  // somebody gives the search up; how many relations the solver looks at before the page has its turn
+async function settled() {  // the new minimum, in short turns, so that the page stays alive. Null if it was given up
+  for (quit = false; ;) {
+    const t = performance.now(), changed = X_.settle(pace), ms = performance.now() - t; if (changed >= 0) return changed;
+    pace = Math.round(Math.min(2e9, Math.max(1e5, pace * Math.min(3, Math.max(0.3, 100 / Math.max(1, ms))))));
+    await new Promise(r => setTimeout(r)); if (quit) return null;
+  }
+}
+async function answer(ties, t0, along = []) {
+  const before = along.length ? Int32Array.from(numberOf()) : null, changed = await settled(), gone = changed === null;
+  if (gone && X_.last()) X_.back(); else if (gone) { X_.drop(); [...ties, ...along].forEach(q => X_.detach(q)); while (await settled() === null); }  // back to where it was
+  const seconds = (performance.now() - t0) / 1000; if (!gone) remember(changed); if (gone) return { seconds, changed: 0, torn: 0, ties: 0, broken: 0, gone };
+  const not = list => list.filter(q => !X_.kept(q)).length, r = named({ seconds, changed, torn: X_.torn() / A.sc, ties: ties.length, broken: not(ties), along: along.length, not_along: not(along) });
+  if (before && changed) {  // between which heights numbers have changed, all but 1 % of them at either end
+    const k = numberOf(), many = new Float64Array(A.layers); let sum = 0, low = -1, high = 0; before.forEach((v, i) => { if (v + r.shift !== k[i]) many[Q.layer[i]]++; });
+    const all = many.reduce((s, v) => s + v, 0); many.forEach((v, l) => { sum += v; if (low < 0 && sum > 0.01 * all) low = l; if (sum - v < 0.99 * all) high = l; }); r.planes = [(A.layer0 + low) * LAYER, (A.layer0 + high + 1) * LAYER];
+  }
+  return r;
+}
+function goAlong(at) {  // for a count that holds all the way round, as go_along() in src/tl_live.py. at: of every point its piece, and the number that it should have
+  const k = Int32Array.from(numberOf()), list = layerOf[Q.layer[at[0][0]]], wish = new Int32Array(list.length), free = new Uint8Array(list.length), ground = at[0][0], sides = [0, 0];
+  for (let j = 1; j < at.length; j++) {
+    const n = k[at[j - 1][0]], m = k[at[j][0]], more = at[j][1] - at[j - 1][1] - (m - n); if (!more || m <= n) continue;
+    list.forEach((i, q) => { if (k[i] >= m) wish[q] += more; else if (k[i] > n) free[q] = 1; });
+  }
+  wish.forEach((w, q) => { if (!free[q]) sides[w ? 1 : 0]++; }); if (!sides[0] || !sides[1]) return [];
+  const weight = sides.map(n => Math.max(1, Math.min(65535, Math.round(Math.min(SURE, PULL * (A.link || 1) / n) * A.sc)))), out = [];
+  list.forEach((i, q) => { if (!free[q] && i !== ground) out.push(X_.attach(ground, i, k[i] + wish[q] - k[ground], weight[wish[q] ? 1 : 0])); }); return out;
+}
+// ---- a sheet laid flat, by the same rules as in src/tl_strip.py; the pictures of the pieces come with the page
+const FLAT = { count: 0, share: 1, turn: 0, last: null, place: null }, PW = 18, PH = 16;  // pixels of the picture of a piece
+let small = null;  // their pictures: papyrus, writing
+const grey = async name => { const i = new Image(); i.src = name; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, out = new Uint8Array(d.length / 4); for (let k = 0; k < out.length; k++) out[k] = d[4 * k]; return out; };
+async function smallPictures() {
+  if (small || !A.small) return;
+  const s = A.small, all = { wide: s.across * PW, of: new Int32Array(A.pieces).fill(-1), sheets: new Map(), per: s.across * Math.floor(s.height / PH) };
+  const list = new Uint8Array(await gunzip(await (await fetch("small.bin")).blob()));
+  if (s.whole) {  // a file for every winding and a few layers, which comes when a strip needs it
+    all.block = new Int32Array(A.pieces); const count = new Map();
+    for (let i = 0; i < A.pieces; i++) { const b = all.block[i] = Math.floor(Q.layer[i] / s.tall) * s.windings + Q.first[i] - s.low; if (list[i >> 3] >> (i & 7) & 1) { const c = count.get(b) || 0; all.of[i] = c; count.set(b, c + 1); } }
+  } else {
+    new Int32Array(join(list, s.pieces, 4)).forEach((i, k) => all.of[i] = k);
+    for (let k = 0; k < s.sheets; k++) all.sheets.set(k, { ct: await grey(`ct/papyrus_${k}.jpg`), ink: await grey(`ct/writing_${k}.jpg`) });
+  }
+  small = all;
+}
+async function pictures(pieces, told) {  // fetches those that are not here yet
+  if (!small.block) return;
+  const s = A.small, want = new Set(); for (const i of pieces) if (small.of[i] >= 0) want.add(small.block[i]);
+  for (const b of want) { const q = small.sheets.get(b); if (q) { small.sheets.delete(b); small.sheets.set(b, q); want.delete(b); } }  // the last ones used go last
+  const list = [...want]; let done = 0;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (list.length) { const b = list.pop(), name = `${Math.floor(b / s.windings)}_${b % s.windings}.jpg`; small.sheets.set(b, { ct: await grey("ct/p" + name), ink: s.ink ? await grey("ct/w" + name) : null }); told(++done / want.size); }
+  }));
+  for (const b of small.sheets.keys()) { if (small.sheets.size <= 900) break; small.sheets.delete(b); }
+}
+function smooth(a, n, m, axis, far) {  // sums over the neighbours of an n x m table
+  const out = new Float64Array(a.length), stride = axis ? 1 : m, len = axis ? m : n, lines = axis ? n : m;
+  for (let l = 0; l < lines; l++) { const at = axis ? l * m : l; let s = 0; for (let i = -far; i < len; i++) { if (i + far < len) s += a[at + (i + far) * stride]; if (i - far - 1 >= 0) s -= a[at + (i - far - 1) * stride]; if (i >= 0) out[at + i * stride] = s; } }
+  return out;
+}
+function layFlat(seed, z, by = null, only = false) {  // by: as another unrolling has the sheet; only: how much of it is there
+  const k = by === null ? numberOf() : Q.said[by], sure = by === null ? null : Q.sure[by];
+  if (sure && !sure[seed]) {  // it has no surface here: the nearest place of the same sheet where it has one
+    let best = -1, least = 900; const nx = Q.nx[seed] / 127, ny = Q.ny[seed] / 127, nz = Q.nz[seed] / 127;
+    for (let i = 0; i < A.pieces; i++) if (sure[i]) { const dx = Q.x[i] - Q.x[seed], dy = Q.y[i] - Q.y[seed], dz = Q.z[i] - Q.z[seed], d = dx * dx + dy * dy + dz * dz; if (d < least && Math.abs(dx * nx + dy * ny + dz * nz) < 2.5) { least = d; best = i; } }
+    if (best < 0) return null; seed = best;
+  }
+  const past = i => { const p = A.sense * (turnOf(i) - A.cut); return p - Math.floor(p); }, o = coreAt(Q.z[seed]), t0 = k[seed] + past(seed);
+  const planes = Math.min(A.high || 12, 12) * 1000 / A.unit, half = 60000 / A.unit, share = Math.min(1.5, half / (2 * Math.PI * Math.max(1, Math.hypot(Q.x[seed] - o[0], Q.y[seed] - o[1])))), wide = 1.25 * share;
+  const mine = [], off = [];
+  for (let i = 0; i < A.pieces; i++) { if (sure && !sure[i]) continue; const d = k[i] - t0; if (d < -wide - 1 || d > wide || Math.abs(Q.z[i] - z) > planes + 14 || small.block && small.of[i] < 0) continue; const f = d + past(i); if (Math.abs(f) < wide) { mine.push(i); off.push(f); } }
+  if (mine.length < 10) return null;
+  // the way of the sheet, layer by layer: the middles of the pieces, smoothed
+  let l0 = 1e9, l1 = -1, r = 0; for (const i of mine) { l0 = Math.min(l0, Q.layer[i]); l1 = Math.max(l1, Q.layer[i]); r += Math.hypot(Q.x[i] - o[0], Q.y[i] - o[1]) / mine.length; }
+  const n = l1 - l0 + 1, m = Math.max(8, Math.floor(4 * Math.PI * wide * r / 10)), step = 2 * wide / m, key = mine.map((i, j) => (Q.layer[i] - l0) * m + Math.min(m - 1, Math.max(0, Math.floor((off[j] + wide) / step))));
+  let my = null, mx = null;
+  for (let round = 0; round < 2; round++) {
+    let w = new Float64Array(n * m), sy = new Float64Array(n * m), sx = new Float64Array(n * m);
+    mine.forEach((i, j) => { const q = key[j], v = my ? 1 / (1 + (Math.hypot(Q.y[i] - my[q], Q.x[i] - mx[q]) / 4) ** 4) : 1; w[q] += v; sy[q] += v * Q.y[i]; sx[q] += v * Q.x[i]; });
+    for (const [axis, far] of [[0, 3], [1, 1], [0, 3], [1, 1]]) { w = smooth(w, n, m, axis, far); sy = smooth(sy, n, m, axis, far); sx = smooth(sx, n, m, axis, far); }
+    my = new Float64Array(n * m); mx = new Float64Array(n * m);
+    for (let l = 0; l < n; l++) {
+      const good = []; for (let b = 0; b < m; b++) if (w[l * m + b] > 1e-3) good.push(b); if (!good.length) continue;
+      for (let b = 0, g = 0; b < m; b++) { while (g < good.length - 1 && good[g + 1] <= b) g++; const p = good[g], q = good[Math.min(g + 1, good.length - 1)], f = b <= p || q === p ? 0 : (b - p) / (q - p); const at = c => l * m + c; my[at(b)] = sy[at(p)] / w[at(p)] * (1 - f) + sy[at(q)] / w[at(q)] * f; mx[at(b)] = sx[at(p)] / w[at(p)] * (1 - f) + sx[at(q)] / w[at(q)] * f; }
+    }
+  }
+  const long = new Float64Array(n * m);
+  for (let l = 0; l < n; l++) { for (let b = 1; b < m; b++) { const at = l * m + b; long[at] = long[at - 1] + Math.hypot(my[at] - my[at - 1], mx[at] - mx[at - 1]); } const c = (m - 1) / 2, a = Math.floor(c), mid = long[l * m + a] * (1 - c + a) + long[l * m + Math.min(m - 1, a + 1)] * (c - a); for (let b = 0; b < m; b++) long[l * m + b] -= mid; }
+  const along = (l, f) => { const at = Math.min(m - 1.001, Math.max(0, (f + wide) / step - 0.5)), a = Math.floor(at), h = at - a; return long[l * m + a] * (1 - h) + long[l * m + a + 1] * h; };
+  const spot = (i, j) => [A.outward * along(Q.layer[i] - l0, off[j]) / 2, (A.down ? z - Q.z[i] : Q.z[i] - z) / 2];  // from the middle of the strip
+  if (only) {  // within 3 cm to either side
+    const R = Math.floor(planes), C = Math.floor(30000 / A.unit), there = new Uint8Array(R * C); let sum = 0;
+    mine.forEach((i, j) => { const [c, r] = spot(i, j), c0 = Math.floor(c + C / 2) - PW / 2, r0 = Math.floor(r + R / 2) - PH / 2; for (let r = Math.max(0, r0); r < Math.min(R, r0 + PH); r++) for (let c = Math.max(0, c0); c < Math.min(C, c0 + PW); c++) there[r * C + c] = 1; });
+    for (const v of there) sum += v; return sum / there.length;
+  }
+  const rows = Math.floor(planes), columns = Math.floor(half), way = new Float32Array(3 * m), l = Math.min(n - 1, Math.max(0, Math.floor(z / LAYER) - A.layer0 - l0));
+  for (let b = 0; b < m; b++) { const at = A.outward > 0 ? b : m - 1 - b; way.set([A.outward * long[l * m + at] / 2 + columns / 2, my[l * m + at], mx[l * m + at]], 3 * b); }
+  return { mine, spot, rows, columns, way, z, by, winding: by === null ? k[seed] : null, seed, turns: t0, wide, cells: by === null ? null : mine.map((i, j) => [...spot(i, j), Q.z[i], Q.y[i], Q.x[i], sure[i] / 15]) };
+}
+function compose({ mine, spot, rows, columns, way, z, by, winding, seed, turns, wide }) {  // the pictures of the pieces side by side
+  const N_ = rows * columns, ct = new Float32Array(N_), ink = new Float32Array(N_), weight = new Float32Array(N_), { across } = A.small;
+  mine.forEach((i, j) => {
+    const p = small.of[i]; if (p < 0) return;
+    const [c_, r_] = spot(i, j), c0 = Math.floor(c_ + columns / 2) - PW / 2, r0 = Math.floor(r_ + rows / 2) - PH / 2, S_ = small.sheets.get(small.block ? small.block[i] : Math.floor(p / small.per)), q = small.block ? p : p % small.per, x0 = (q % across) * PW, y0 = Math.floor(q / across) * PH;
+    for (let r = 0; r < PH; r++) { if (r0 + r < 0 || r0 + r >= rows) continue; for (let c = 0; c < PW; c++) { if (c0 + c < 0 || c0 + c >= columns) continue; let v = (PH / 2 + 0.2 - Math.abs(r + 0.5 - PH / 2)) * (PW / 2 + 0.2 - Math.abs(c + 0.5 - PW / 2)); v *= v; const at = (r0 + r) * columns + c0 + c, from = (y0 + r) * small.wide + x0 + c; weight[at] += v; ct[at] += v * S_.ct[from]; if (S_.ink) ink[at] += v * S_.ink[from]; } }
+  });
+  const lit = new Uint8Array(N_);  // what the last answer has brought to the sheet that runs through the middle
+  if (by === null && lately.nodes.length) { const k = numberOf(), old = new Map(); lately.nodes.forEach((i, j) => old.set(i, lately.before[j])); const change = i => old.has(i) ? k[i] - old.get(i) : 0, own = change(seed); mine.forEach((i, j) => { if (change(i) === own) return; const [c_, r_] = spot(i, j), c0 = Math.floor(c_ + columns / 2) - PW / 2, r0 = Math.floor(r_ + rows / 2) - PH / 2; for (let r = Math.max(0, r0); r < Math.min(rows, r0 + PH); r++) lit.fill(1, r * columns + Math.min(columns, Math.max(0, c0)), r * columns + Math.min(columns, Math.max(0, c0 + PW))); }); }
+  const there = new Uint8Array(N_); for (let q = 0; q < N_; q++) if (weight[q] > 0) { there[q] = 1; ct[q] /= weight[q]; ink[q] /= weight[q]; }
+  return { rows, columns, ct, ink: A.small.ink === false ? null : ink, there, lit, winding, turns, wide, way, z, down: A.down, outward: A.outward, step: 2, count: ++FLAT.count, by };
+}
+async function strip(by = null) {  // the sheet at FLAT.place, as the numbers are now or as another unrolling has it
+  const turn_ = ++FLAT.turn; FLAT.share = 0; const g = layFlat(...FLAT.place, by);
+  if (g) await pictures(g.mine, v => { FLAT.share = 0.97 * v; });
+  if (turn_ !== FLAT.turn) return;  // something else has been asked for in the meantime
+  FLAT.cells = g && g.cells; FLAT.last = g ? compose(g) : { rows: 0, count: ++FLAT.count, by }; FLAT.last.whole = wholes(...FLAT.place); FLAT.share = 1;
+}
+const wholes = (i, z) => Q.said.length ? [null, ...Q.said.keys()].map(by => { const v = layFlat(i, z, by, true); return v === null ? null : Math.round(1000 * v) / 1000; }) : [];
+function gridOf(column) {  // places for a mark that takes over a part of a strip, as in src/tl_strip.py
+  const mm = 2 * A.unit / 1000, side = 10 / mm, high = 5 / mm, fine = 1 / mm, rough = 1.4 / mm, best = new Map();
+  for (const q of FLAT.cells) {
+    const c = q[0] - column, r = q[1]; if (Math.abs(c) >= side || Math.abs(r) >= high || q[5] <= 0.3) continue;
+    const a = Math.round(r / rough), b = Math.round(c / fine), key = a + "," + b, far = Math.hypot(r - a * rough, c - b * fine);
+    if (!best.has(key) || best.get(key)[0] > far) best.set(key, [far, a, b, q.slice(2, 5)]);
+  }
+  return [...best.values()].sort((p, q) => p[1] - q[1] || (p[1] % 2 ? q[2] - p[2] : p[2] - q[2])).map(q => q[3]);
+}
+S = {
+  flat: A.small ? async (p, by = null) => {
+    await loaded; const i = under(...p); if (i < 0) return "No sheet there."; await smallPictures();
+    if (!A.small.whole && small.of[i] < 0) return `This page has pictures of the windings ${A.small.from} to ${A.small.to} only, around the examples.`;
+    FLAT.place = [i, p[0]]; if (by === null && !layFlat(i, p[0], null, true)) return "No sheet there."; strip(by); return true;
+  } : null,
+  async take(column) {
+    const points = gridOf(column - FLAT.last.columns / 2), name = `as ${A.witnesses[FLAT.last.by]} has it`, r = points.length > 1 ? await S.mark({ points, numbers: null, name }) : null;
+    if (!r || !r.changed) strip();
+    return r;
+  },
+  flatShare: async () => ({ share: FLAT.share, count: FLAT.count }),
+  flatRead: async () => FLAT.last,
+  tile(l, plane, row, col) { const name = `${l < 0 ? "fine" + -l : "coarse" + l}_${plane}_${row}_${col}`; return A.pictures.includes(name) ? `ct/${name}.jpg` : ""; },
+  async plane(z) {
+    await loaded; const g = layerOf[Math.floor(z / LAYER) - A.layer0] || [], f = new Float32Array(4 * g.length);
+    g.forEach((i, j) => {
+      const nz = Q.nz[i] / 127, ny = Q.ny[i] / 127, nx = Q.nx[i] / 127, flat = Math.max(0.05, ny * ny + nx * nx), s = Math.sqrt(flat), t = (z - Q.z[i]) * nz / flat, half = 13 / Math.max(0.7, Math.max(Math.abs(ny), Math.abs(nx)) / s) / s;
+      f[4 * j] = Q.x[i] - nx * t; f[4 * j + 1] = Q.y[i] - ny * t; f[4 * j + 2] = -ny * half; f[4 * j + 3] = nx * half;
+    });
+    return { n: g.length, f, node: Int32Array.from(g) };
+  },
+  async numbers(z) { await loaded; const k = numberOf(); return Int32Array.from(layerOf[Math.floor(z / LAYER) - A.layer0] || [], i => k[i]); },
+  async others(z, by) { await loaded; return Int32Array.from(layerOf[Math.floor(z / LAYER) - A.layer0] || [], i => Q.sure[by][i] ? Q.said[by][i] : -32768); },  // the numbers of another unrolling, where it has a surface
+  async before(z) { await loaded; const k = numberOf(), old = new Map(); lately.nodes.forEach((i, j) => old.set(i, lately.before[j])); return Int32Array.from(layerOf[Math.floor(z / LAYER) - A.layer0] || [], i => old.get(i) ?? k[i]); },
+  async breaks(z) {
+    const l = Math.floor(z / LAYER) - A.layer0, k = numberOf(), out = [];
+    for (let q = 0; q < Q.a.length; q++) if (Q.link[q]) {
+      const a = Q.a[q], b = Q.b[q]; if (Q.layer[a] !== l || Q.layer[b] !== l) continue;
+      const ta = turnOf(a); if (k[a] - steps(ta) !== k[b] - steps(ta + near1(turnOf(b) - ta))) out.push((Q.x[a] + Q.x[b]) / 2, (Q.y[a] + Q.y[b]) / 2);
+    }
+    return Float32Array.from(out);
+  },
+  async mark(m) {  // parts: so many points belong to its first line, so many to the second ...: the same said at several heights
+    const ties = [], lines = [], along = [], t0 = performance.now(), tie = (a, b) => { if (a[0] !== b[0]) ties.push(X_.attach(a[0], b[0], b[1] - a[1], Math.min(65535, SURE * A.sc))); }; let lost = 0, first = 0;
+    const place = m.points.map(p => [...p]), sheet = (i, t) => numberOf()[i] - steps(t), steps_ = [];  // steps_: from one point to the next, their pieces and the numbers that these should have
+    for (const many of m.parts || [m.points.length]) {
+      const groups = []; let last = null;  // for every point the pieces of its sheet around it, and the numbers that they should have
+      for (let j = first; j < first + many; j++) {
+        const p = place[j], t = turn(p[2], p[1], p[0]), a = last === null ? t : last + near1(t - last); last = a;
+        let i = under(p[0], p[1], p[2]); const node = m.nodes ? m.nodes[j] : -1;
+        if (node >= 0 && node !== i) {  // the piece that was clicked on, although another one lies nearer. If that has another number, the point moves to the middle of the piece, so that it is found again
+          const q = [Q.z[node], Q.y[node], Q.x[node]], same = o => { const ta = turnOf(node); return o >= 0 && sheet(node, ta) === sheet(o, ta + near1(turnOf(o) - ta)); }; if (!same(i) && same(under(...q))) place[j] = q; i = node;
+        }
+        if (i < 0) { lost++; continue; }
+        const g = [i, ...around(i, 600 / A.unit).filter(k => k !== i)].map(k => [k, (m.numbers ? m.numbers[j] : 0) + steps(a + near1(turnOf(k) - a))]); g.at = j; groups.push(g);
+      }
+      first += many; if (groups.length > 1) lines.push(groups);
+      groups.forEach((g, j) => { if (j) steps_.push([groups[j - 1][0], g[0], groups[j - 1].at, g.at]); });
+    }
+    if (!lines.length) return null;
+    const wishes = m.all_round ? lines.map(groups => goAlong(groups.map(g => g[0]))) : [];  // by the numbers as they are now, before anything is tied
+    for (const groups of lines) groups.forEach((g, j) => {  // every group hangs together, and every piece on one of the next group
+      for (let k = 1; k < g.length; k++) tie(g[0], g[k]);
+      const h = groups[j + 1]; if (h) for (let k = 0; k < Math.max(g.length, h.length); k++) tie(g[k % g.length], h[k % h.length]);
+    });
+    for (const w of wishes) along.push(...w); const r = await answer(ties, t0, along); if (r.gone) return r; if (r.changed && FLAT.place) strip();
+    const k = numberOf(), wants = j => m.numbers ? m.numbers[j] : 0, missed = [];
+    for (const [p, q, i, j] of steps_) { const off = k[q[0]] - q[1] - (k[p[0]] - p[1]); if (off) missed.push([i, j, wants(j) - wants(i), wants(j) - wants(i) + off]); }
+    kept.push({ points: place, numbers: m.numbers, name: m.name, all_round: Boolean(m.all_round), parts: m.parts || null, ties: ties.concat(along), change: ties.length ? X_.last() : 0 }); return { ...r, mark: kept.length - 1, lost, steps: steps_.length, missed };
+  },
+  async undo(k) {
+    if (k === undefined) k = kept.findLastIndex(Boolean); if (k < 0 || !kept[k]) return null;
+    const t0 = performance.now(), quick = kept[k].change && kept[k].change === X_.last(); let r;  // the latest marks go without a search, one after the other
+    if (quick) { const changed = X_.back(); remember(changed); r = named({ seconds: (performance.now() - t0) / 1000, changed, torn: X_.torn() / A.sc, ties: 0, broken: 0, along: 0, not_along: 0 }); }
+    else { kept[k].ties.forEach(q => X_.detach(q)); r = await answer([], t0); X_.forget(); }
+    if (r.changed && FLAT.place) strip(); kept[k] = null; return { ...r, mark: k };
+  },
+  quit() { quit = true; },
+  marks: async () => kept,
+  suggestions: async () => A.ideas || [],  // found with tl_live.py --suggest before the export
+  async doubts() { await loaded; const k = numberOf(); return heaviest(q => apart(k, q), 400); },
+  async tears() {  // where the last answer has torn a sheet: links whose ends had one number before
+    await loaded; if (!lately.nodes.length) return []; const k = numberOf(), was = Int32Array.from(k); lately.nodes.forEach((i, j) => { was[i] = lately.before[j]; });
+    return heaviest(q => (k[Q.a[q]] !== was[Q.a[q]] || k[Q.b[q]] !== was[Q.b[q]]) && apart(k, q) && !apart(was, q), 30);
+  },
+};
+const plain = { mark: S.mark, undo: S.undo };  // without what for_work.js does with every mark
+S.effect = async (column, most = 4) => {  // what S.take(column) would do: it is done, looked at and taken back at once. Given up after so many seconds
+  const points = gridOf(column - FLAT.last.columns / 2); if (points.length < 2) return null;
+  const place = FLAT.place, known = lately, late = setTimeout(() => { quit = true; }, 1000 * most); FLAT.place = null; let r;
+  try {
+    r = await plain.mark({ points, numbers: null, name: "" });
+    if (r && !r.gone) { r.whole = wholes(...place)[0]; r.numbers = await S.numbers(place[1]); await plain.undo(r.mark); kept.length = r.mark; }
+  } finally { clearTimeout(late); FLAT.place = place; lately = known; }
+  return r;
+};
+// The sheet that is laid flat as a surface for VC3D, made in the page.  Part of TurnLinks, MIT licence.
+// The same steps as in src/tl_segment.py, without the last one: the page does not have the single points of the sheets.
+const EVERY = 10, NEAR = 24, WIDTH = 9, START = 8, FIT = 1.5, BRIDGE = 2, PITCH = 8;  // voxels, but BRIDGE in mm
+const FINER = [[3, 2, 12], [1, 1, 8], [0, 1, 6], [0, 0, 4]], SAY = [[0, 1], [-1, 0.1], [1, 0.1], [-2, 0.03], [2, 0.03]];
+const clip = (v, low, high) => Math.min(high, Math.max(low, v));
+const sums = (key, v, size) => { const out = new Float64Array(size); for (let i = 0; i < key.length; i++) out[key[i]] += v[i]; return out; };
+
+function gauss(a, n, m, sigma, axis) {  // as in scipy: to 4 sigma, the edge goes on
+  const far = Math.floor(4 * sigma + 0.5), w = []; let all = 0;
+  for (let i = -far; i <= far; i++) { w.push(Math.exp(-i * i / (2 * sigma * sigma))); all += w[i + far]; }
+  const out = new Float64Array(a.length), stride = axis ? 1 : m, long = axis ? m : n, lines = axis ? n : m;
+  for (let l = 0; l < lines; l++) {
+    const at = axis ? l * m : l;
+    for (let i = 0; i < long; i++) { let s = 0; for (let k = -far; k <= far; k++) s += w[k + far] * a[at + clip(i + k, 0, long - 1) * stride]; out[at + i * stride] = s / all; }
+  }
+  return out;
+}
+const gauss2 = (a, n, m, sigma) => gauss(gauss(a, n, m, sigma, 0), n, m, sigma, 1);
+function between(x, xs, ys, at, count) {  // linear, xs rises; the ends go on
+  let a = 0, b = count - 1;
+  if (x <= xs[at]) return ys(0); if (x >= xs[at + b]) return ys(b);
+  while (b - a > 1) { const c = (a + b) >> 1; if (xs[at + c] <= x) a = c; else b = c; }
+  const f = (x - xs[at + a]) / Math.max(1e-12, xs[at + b] - xs[at + a]); return ys(a) * (1 - f) + ys(b) * f;
+}
+
+function roughSheet(seed, z, wideMm, highMm) {  // how far from the core the sheet lies, for every layer of windows and part of a turn
+  const k = numberOf(), past = i => { const p = A.sense * (turnOf(i) - A.cut); return p - Math.floor(p); }, t0 = k[seed] + past(seed), o = coreAt(Q.z[seed]);
+  const planes = highMm * 1000 / A.unit, half = wideMm * 1000 / A.unit, wide = 1.25 * Math.min(half / Math.max(1, 2 * Math.PI * Math.hypot(Q.x[seed] - o[0], Q.y[seed] - o[1])), 1.5);
+  const some = [], off = [], far = [], own = []; let l0 = Infinity, l1 = -1;
+  for (let i = 0; i < A.pieces; i++) {
+    if (Math.abs(Q.z[i] - z) >= planes + 14 || small.of[i] < 0) continue; const d = k[i] - t0;  // small scraps have no picture, and no say
+    if (d < -wide - 3 || d > wide + 2) continue;
+    const f = d + past(i); if (Math.abs(f) >= wide + 2) continue; const c = coreAt(Q.z[i]);
+    some.push(i); off.push(f); far.push(Math.hypot(Q.x[i] - c[0], Q.y[i] - c[1]));
+    if (Math.abs(f) < wide) { own.push(some.length - 1); l0 = Math.min(l0, Q.layer[i]); l1 = Math.max(l1, Q.layer[i]); }
+  }
+  if (own.length < 10) return null;
+  const middle = own.map(j => far[j]).sort((a, b) => a - b), n = l1 - l0 + 1, m = Math.max(8, Math.floor(4 * wide * Math.PI * (middle[(own.length - 1) >> 1] + middle[own.length >> 1]) / 2 / 10)), step = 2 * wide / m;
+  const key = [], t = [], weight = [], r_ = [];
+  for (const [say, w] of SAY) for (let j = 0; j < some.length; j++) {
+    const f = off[j] - say, l = Q.layer[some[j]]; if (Math.abs(f) >= wide || l < l0 || l > l1) continue;
+    key.push((l - l0) * m + clip(Math.floor((f + wide) / step), 0, m - 1)); t.push(say); weight.push(w); r_.push(far[j]);
+  }
+  const N_ = n * m, box = (a, axis, reach) => smooth(a, n, m, axis, reach); let r = null, gap = null;
+  const twice = v => { let a = sums(key, v, N_); for (let i = 0; i < 2; i++) a = box(box(a, 0, 3), 1, 1); return a; };
+  for (let round = 0; round < 3; round++) {  // after the first time without those that lie on another sheet
+    const w = weight.map((v, j) => r ? v / (1 + ((r_[j] - r[key[j]] - t[j] * gap[key[j]]) / 4) ** 4) : v);
+    const s0 = twice(w), s1 = twice(w.map((v, j) => v * t[j])), s2 = twice(w.map((v, j) => v * t[j] * t[j])), r0 = twice(w.map((v, j) => v * r_[j])), r1 = twice(w.map((v, j) => v * t[j] * r_[j]));
+    r = new Float64Array(N_); gap = new Float64Array(N_); const sure = new Float64Array(N_); let open = 0;
+    for (let q = 0; q < N_; q++) {
+      const a = s2[q] + 0.05, b = r1[q] + 0.05 * PITCH;
+      gap[q] = clip((s0[q] * b - s1[q] * r0[q]) / Math.max(s0[q] * a - s1[q] * s1[q], 1e-9), 1.5, 40); r[q] = (r0[q] - gap[q] * s1[q]) / Math.max(s0[q], 1e-9); sure[q] = s0[q] > 1e-3 ? 1 : 0; open += 1 - sure[q];
+    }
+    for (const reach of [2, 4, 8, 16, 32, 64, 1000]) {  // what is still open, from ever further around
+      if (!open) break;
+      let a = r.map((v, q) => v * sure[q]), b = sure; for (const [axis, f] of [[0, Math.min(reach, n)], [1, Math.min(5 * reach, m)]]) { a = box(a, axis, f); b = box(b, axis, f); }
+      for (let q = 0; q < N_; q++) if (!sure[q] && b[q] > 0.5) { r[q] = a[q] / b[q]; gap[q] = PITCH; }
+      for (let q = 0; q < N_; q++) if (!sure[q] && b[q] > 0.5) { sure[q] = 1; open--; }
+    }
+  }
+  for (const [tall, long, reach] of FINER) {  // and closer to the single pieces, where there are enough of them
+    const d = r_.map((v, j) => v - r[key[j]] - t[j] * gap[key[j]]), w = weight.map((v, j) => v / (1 + (d[j] / reach) ** 4));
+    let more = sums(key, w.map((v, j) => v * d[j]), N_), much = sums(key, w, N_);
+    for (const [axis, f] of [[0, tall], [1, long], [0, tall], [1, long]]) { more = box(more, axis, f); much = box(much, axis, f); }
+    for (let q = 0; q < N_; q++) r[q] += more[q] / (much[q] + 0.1);
+  }
+  const at = a => { const out = [new Float64Array(N_), new Float64Array(N_)]; for (let l = 0; l < n; l++) { const c = coreAt((A.layer0 + l0 + l + 0.5) * LAYER); for (let b = 0; b < m; b++) { const v = 2 * Math.PI * (A.cut + A.sense * (t0 - wide + (b + 0.5) * step)); out[0][l * m + b] = c[1] + a[l * m + b] * Math.sin(v); out[1][l * m + b] = c[0] + a[l * m + b] * Math.cos(v); } } return out; };
+  const [ey, ex] = at(gauss2(r, n, m, 1)), [y, x] = at(r); let steps_ = new Float64Array(n * (m - 1));
+  for (let l = 0; l < n; l++) for (let b = 1; b < m; b++) steps_[l * (m - 1) + b - 1] = Math.hypot(ey[l * m + b] - ey[l * m + b - 1], ex[l * m + b] - ex[l * m + b - 1]);
+  steps_ = gauss(steps_, n, m - 1, 3, 0); const long = new Float64Array(N_);
+  for (let l = 0; l < n; l++) { for (let b = 1; b < m; b++) long[l * m + b] = long[l * m + b - 1] + steps_[l * (m - 1) + b - 1]; const c = (m - 1) / 2, a = Math.floor(c), mid = long[l * m + a] * (1 - c + a) + long[l * m + Math.min(m - 1, a + 1)] * (c - a); for (let b = 0; b < m; b++) long[l * m + b] -= mid; }
+  const along = (l, f) => { const p = clip((f + wide) / step - 0.5, 0, m - 1.001), a = Math.floor(p), h = p - a; return long[l * m + a] * (1 - h) + long[l * m + a + 1] * h; };
+  return { mine: own.map(j => some[j]), off: own.map(j => off[j]), l0, n, m, step, wide, y, x, long, along, planes, half, t0 };
+}
+
+function heights(R_, C_, row, col, piece, cells, order, first, by, bx, sy, sx, height, start) {  // how far the pieces around lie from every vertex: where most of them agree
+  const off = new Float64Array(R_ * C_), much = new Float64Array(R_ * C_), h = new Float64Array(4096), w = new Float64Array(4096);
+  for (let r = 0; r < R_; r++) for (let c = 0; c < C_; c++) {
+    const q = r * C_ + c, v = r * EVERY, u = c * EVERY, a = Math.floor(v / NEAR), b = Math.floor(u / NEAR); let n = 0;
+    for (let i = Math.max(a - 1, 0); i < Math.min(a + 2, cells[0]); i++) for (let j = Math.max(b - 1, 0); j < Math.min(b + 2, cells[1]); j++) for (let e = first[i * cells[1] + j]; e < first[i * cells[1] + j + 1]; e++) {
+      const k = order[e], p = piece[k], d = (row[k] - v) ** 2 + (col[k] - u) ** 2, ny = Q.ny[p] / 127, nx = Q.nx[p] / 127, up = sy[q] * ny + sx[q] * nx; if (d > NEAR * NEAR || up < 0.3 || n === 4096) continue;
+      h[n] = ((Q.z[p] - height[r]) * Q.nz[p] / 127 + (Q.y[p] - by[q]) * ny + (Q.x[p] - bx[q]) * nx) / up; w[n++] = Math.exp(-d / (2 * WIDTH * WIDTH));
+    }
+    let best = 0;
+    for (let e = 0; e < n; e++) {
+      let total = 0, some = 0; for (let k = 0; k < n; k++) { const d = (h[k] - h[e]) / FIT, v = d * d > 12 ? 0 : w[k] * Math.exp(-d * d); total += v * h[k]; some += v; }
+      const s = some * Math.exp(-((h[e] / start) ** 2)); if (s > best) { best = s; off[q] = total / some; much[q] = some; }
+    }
+  }
+  return [off, much];
+}
+
+function makeSurface(seed, z, wideMm = 60, highMm = 12) {  // positions z y x in voxels of the run, support, and the turn of every column
+  const g = roughSheet(seed, z, wideMm, highMm); if (!g) return null;
+  const low = Math.max(z - g.planes, A.layer0 * LAYER), high = Math.min(z + g.planes, (A.layer0 + A.layers) * LAYER - 1), height = [], s = [];
+  for (let v = Math.ceil(low / EVERY); v <= Math.floor(high / EVERY); v++) height.push(v * EVERY);
+  for (let v = -Math.floor(g.half / EVERY); v <= Math.floor(g.half / EVERY); v++) s.push(v * EVERY);
+  const R_ = height.length, C_ = s.length, N_ = R_ * C_; let by = new Float64Array(N_), bx = new Float64Array(N_), from = -Infinity, to = Infinity; const rows = new Map(), used = new Set();
+  const row_ = l => { if (!rows.has(l)) { const y = new Float64Array(C_), x = new Float64Array(C_); for (let c = 0; c < C_; c++) { y[c] = between(s[c], g.long, b => g.y[l * g.m + b], l * g.m, g.m); x[c] = between(s[c], g.long, b => g.x[l * g.m + b], l * g.m, g.m); } rows.set(l, [y, x]); from = Math.max(from, g.long[l * g.m]); to = Math.min(to, g.long[l * g.m + g.m - 1]); } return rows.get(l); };
+  for (let r = 0; r < R_; r++) { const p = clip((height[r] + 0.5) / LAYER - 0.5 - A.layer0 - g.l0, 0, g.n - 1), a = Math.min(Math.floor(p), Math.max(g.n - 2, 0)), f = p - a, u = row_(a), v = row_(Math.min(a + 1, g.n - 1)); for (let c = 0; c < C_; c++) { by[r * C_ + c] = (1 - f) * u[0][c] + f * v[0][c]; bx[r * C_ + c] = (1 - f) * u[1][c] + f * v[1][c]; } }
+  const there = s.map(v => v >= from && v <= to ? 1 : 0);
+  let ay = new Float64Array(N_), ax = new Float64Array(N_);  // the way outward along the sheet
+  for (let r = 0; r < R_; r++) for (let c = 0; c < C_; c++) { const a = r * C_ + Math.max(c - 1, 0), b = r * C_ + Math.min(c + 1, C_ - 1), d = b - a; ay[r * C_ + c] = (by[b] - by[a]) / d; ax[r * C_ + c] = (bx[b] - bx[a]) / d; }
+  ay = gauss(ay, R_, C_, 1.5, 1); ax = gauss(ax, R_, C_, 1.5, 1); const sy = new Float64Array(N_), sx = new Float64Array(N_);  // outward across the sheet
+  for (let q = 0; q < N_; q++) { const l = Math.max(Math.hypot(ay[q], ax[q]), 1e-6); sy[q] = -A.sense * ax[q] / l; sx[q] = A.sense * ay[q] / l; }
+  const piece = [], row = [], col = []; g.mine.forEach((i, j) => { const w = g.along(Q.layer[i] - g.l0, g.off[j]); if (Math.abs(w) < g.half + NEAR) { piece.push(i); row.push(Q.z[i] - height[0]); col.push(w - s[0]); } });
+  const cells = [Math.floor(R_ * EVERY / NEAR) + 1, Math.floor(C_ * EVERY / NEAR) + 1], first = new Int32Array(cells[0] * cells[1] + 1), key = piece.map((_, j) => { const a = Math.floor(row[j] / NEAR), b = Math.floor(col[j] / NEAR); return a >= 0 && a < cells[0] && b >= 0 && b < cells[1] ? a * cells[1] + b : -1; });
+  key.forEach(k => { if (k >= 0) first[k + 1]++; }); for (let k = 0; k < cells[0] * cells[1]; k++) first[k + 1] += first[k]; const next_ = first.slice(), order = new Int32Array(piece.length); key.forEach((k, j) => { if (k >= 0) order[next_[k]++] = j; });
+  let [off, much] = heights(R_, C_, row, col, piece, cells, order, first, by, bx, sy, sx, height, START);
+  let mean = new Float64Array(N_); for (let round = 0; round < 4; round++) {  // where two sheets have this number, on one of them
+    const w = much.map((v, q) => Math.min(v / 0.5, 1) * there[q % C_] / (round ? 1 + ((off[q] - mean[q]) / 3) ** 4 : 1)), a = gauss2(w.map((v, q) => v * off[q]), R_, C_, 3), b = gauss2(w, R_, C_, 3); mean = a.map((v, q) => v / (b[q] + 0.02)); }
+  for (let q = 0; q < N_; q++) { by[q] += mean[q] * sy[q]; bx[q] += mean[q] * sx[q]; }
+  [off, much] = heights(R_, C_, row, col, piece, cells, order, first, by, bx, sy, sx, height, START / 2);
+  const found = much.map((v, q) => Math.min(v / 0.5, 1) * there[q % C_]), left = new Float64Array(N_).fill(1); let many = 0; for (const v of found) if (v > 0.5) many++; if (many < 20) return null;
+  for (const sigma of [0.7, 1.5, 3, 6]) {  // onto the sheet, fading out into holes
+    const a = gauss2(found.map((v, q) => v * off[q]), R_, C_, sigma), b = gauss2(found, R_, C_, sigma);
+    for (let q = 0; q < N_; q++) { const share = Math.min(b[q] / 0.3, 1) * left[q], d = share * a[q] / Math.max(b[q], 1e-6); by[q] += d * sy[q]; bx[q] += d * sx[q]; left[q] -= share; }
+  }
+  const reach = BRIDGE / (EVERY * A.unit / 1000), support = new Uint8Array(N_), disc = []; for (let r = -Math.ceil(reach); r <= Math.ceil(reach); r++) for (let c = -Math.ceil(reach); c <= Math.ceil(reach); c++) if (r * r + c * c < reach * reach) disc.push([r, c]);
+  for (let r = 0; r < R_; r++) for (let c = 0; c < C_; c++) if (found[r * C_ + c] > 0.5) for (const [a, b] of disc) { const p = r + a, q = c + b; if (p >= 0 && p < R_ && q >= 0 && q < C_ && there[q]) support[p * C_ + q] = Math.max(support[p * C_ + q], a || b ? 1 : 2); }
+  for (let q = 0; q < N_; q++) if (found[q] > 0.5) support[q] = 2;
+  const l = g.n >> 1, turns = s.map(v => g.t0 + between(v, g.long, b => -g.wide + (b + 0.5) * g.step, l * g.m, g.m));
+  return { rows: R_, columns: C_, height, y: by, x: bx, support, turns, here: g.t0, pieces: piece.length };
+}
+
+// ---- files: float32 and uint8 TIFF, and a zip of them without compression
+function tiff(values, rows, columns) {
+  const one = values.BYTES_PER_ELEMENT, tags = [[256, 3, columns], [257, 3, rows], [258, 3, 8 * one], [259, 3, 1], [262, 3, 1], [273, 4, 8], [277, 3, 1], [278, 4, rows], [279, 4, values.byteLength], [339, 3, one === 4 ? 3 : 1]];
+  const at = 8 + values.byteLength + (values.byteLength & 1), out = new Uint8Array(at + 2 + 12 * tags.length + 4), v = new DataView(out.buffer);
+  out.set([73, 73, 42, 0]); v.setUint32(4, at, true); out.set(new Uint8Array(values.buffer, values.byteOffset, values.byteLength), 8); v.setUint16(at, tags.length, true);
+  tags.forEach(([tag, kind, value], i) => { const p = at + 2 + 12 * i; v.setUint16(p, tag, true); v.setUint16(p + 2, kind, true); v.setUint32(p + 4, 1, true); if (kind === 3) v.setUint16(p + 8, value, true); else v.setUint32(p + 8, value, true); });
+  return out;
+}
+const CRC = Uint32Array.from({ length: 256 }, (_, i) => { for (let k = 0; k < 8; k++) i = i & 1 ? 0xedb88320 ^ (i >>> 1) : i >>> 1; return i; });
+const crc = b => { let c = 0xffffffff; for (const v of b) c = CRC[(c ^ v) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function zip(files) {  // [name, bytes]
+  const parts = [], list = []; let at = 0; const utf = new TextEncoder();
+  for (const [name, bytes] of files) {
+    const n = utf.encode(name), c = crc(bytes), head = new Uint8Array(30), v = new DataView(head.buffer); v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(12, 33, true); v.setUint32(14, c, true); v.setUint32(18, bytes.length, true); v.setUint32(22, bytes.length, true); v.setUint16(26, n.length, true);
+    const row = new Uint8Array(46), w = new DataView(row.buffer); w.setUint32(0, 0x02014b50, true); w.setUint16(4, 20, true); w.setUint16(6, 20, true); w.setUint16(14, 33, true); w.setUint32(16, c, true); w.setUint32(20, bytes.length, true); w.setUint32(24, bytes.length, true); w.setUint16(28, n.length, true); w.setUint32(42, at, true);
+    parts.push(head, n, bytes); list.push(row, n); at += 30 + n.length + bytes.length;
+  }
+  const end = new Uint8Array(22), v = new DataView(end.buffer), size = list.reduce((s, b) => s + b.length, 0); v.setUint32(0, 0x06054b50, true); v.setUint16(8, files.length, true); v.setUint16(10, files.length, true); v.setUint32(12, size, true); v.setUint32(16, at, true);
+  return new Blob([...parts, ...list, end], { type: "application/zip" });
+}
+function surfaceFiles(seed, z, name) {  // the files of a tifxyz folder, and what is in it
+  const f = makeSurface(seed, z); if (!f) return null;
+  let r0 = Infinity, r1 = -1, c0 = Infinity, c1 = -1; for (let r = 0; r < f.rows; r++) for (let c = 0; c < f.columns; c++) if (f.support[r * f.columns + c]) { r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c); }
+  const rows = r1 - r0 + 1, columns = c1 - c0 + 1, X_ = new Float32Array(rows * columns).fill(-1), Y_ = X_.slice(), Z_ = X_.slice(), support = new Uint8Array(rows * columns), full = v => Math.round((A.ratio * v + (A.ratio - 1) / 2) * 8) / 8, low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) {
+    const q = (r0 + r) * f.columns + c1 - c, p = r * columns + c; if (!f.support[q]) continue;  // the outermost end of the sheet comes first
+    const v = [full(f.x[q]), full(f.y[q]), full(f.height[r0 + r])]; X_[p] = v[0]; Y_[p] = v[1]; Z_[p] = v[2]; support[p] = f.support[q]; v.forEach((a, i) => { low[i] = Math.min(low[i], a); high[i] = Math.max(high[i], a); });
+  }
+  const own = [0, 0, 0]; let area = 0;  // of every cell as two triangles, in voxels
+  const tri = (a, b, c) => { const u = [X_[b] - X_[a], Y_[b] - Y_[a], Z_[b] - Z_[a]], w = [X_[c] - X_[a], Y_[c] - Y_[a], Z_[c] - Z_[a]]; return Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2; };
+  for (let r = 0; r < rows - 1; r++) for (let c = 0; c < columns - 1; c++) { const a = r * columns + c, q = [a, a + 1, a + columns, a + columns + 1]; if (q.some(i => !support[i])) continue; const s = tri(q[0], q[1], q[2]) + tri(q[3], q[1], q[2]); area += s; for (const i of q) own[support[i]] += s / 4; }
+  const cm2 = v => v * (A.um * 1e-4) ** 2, number = Math.floor(f.here), folder = `w${number < 0 ? "-" : "+"}${String(Math.abs(number)).padStart(3, "0")}_z${String(Math.round(z)).padStart(5, "0")}${name || ""}`;
+  const meta = { format: "tifxyz", type: "seg", uuid: folder, scale: [1 / (A.ratio * EVERY), 1 / (A.ratio * EVERY)], bbox: [low, high], area_vx2: area, area_cm2: cm2(area), area_cm2_by_support: { field_only: cm2(own[1]), detected: cm2(own[2]) }, voxel_size_um: A.um,
+    source: `TurnLinks in the browser, ${kept.filter(Boolean).length} marks, volume ${A.volume}`, scroll: A.scroll, layout: { columns: "outermost end first", rows: "increasing z" }, normal_outward_sign: A.sense > 0 ? -1 : 1,
+    support_note: "2 detected sheet with this number, 1 a hole that the surface goes over, 0 nothing", winding: number, turns: [f.turns[c1], f.turns[c0]].map(v => Math.round(1000 * v) / 1000) };
+  const files = [["x.tif", tiff(X_, rows, columns)], ["y.tif", tiff(Y_, rows, columns)], ["z.tif", tiff(Z_, rows, columns)], ["support.tif", tiff(support, rows, columns)], ["meta.json", new TextEncoder().encode(JSON.stringify(meta, null, 1))]];
+  return { folder, files: files.map(([n, b]) => [`${folder}/${n}`, b]), area_cm2: cm2(area), detected_cm2: cm2(own[2]), pieces: f.pieces, rows, columns };
+}
+// ---- a page for work (web/export_live.py --whole): marks stay in this browser, are saved as a file and taken in, and a sheet is saved as a surface for VC3D
+const KEEP = `TurnLinks ${A.scroll} ${A.pieces}`, set_ = S.mark, undo_ = S.undo;
+const give = (name, blob) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+function collected() {  // all marks as point collections of VC3D, in voxels of the full scan, as src/tl_live.py saves them
+  const f = A.unit / A.um, out = {};
+  kept.forEach((m, i) => { let first = 0; if (m) (m.parts || [m.points.length]).forEach((many, j) => { const from = first; first += many; out[Object.keys(out).length + 1] = { name: (m.name || `live${i + 1}`) + (m.parts ? `, ${j + 1}` : ""), metadata: { winding_is_absolute: false, source: "", ...(m.all_round ? { all_round: true } : {}), ...(m.parts ? { part_of: m.name || `live${i + 1}` } : {}) }, color: [1, 0.8, 0.2], points: Object.fromEntries(m.points.slice(from, first).map((p, k) => [k + 1, { p: [p[2], p[1], p[0]].map(v => (v + 0.5) * f - 0.5), wind_a: m.numbers ? m.numbers[from + k] : null, creation_time: 0 }])) }; }); });
+  return { vc_pointcollections_json_version: "1", voxel_size_um: A.um, collections: out };
+}
+const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(collected())); } catch { /* a browser that keeps nothing */ } };
+S.mark = async m => { const r = await set_(m); if (r) keep(); return r; };
+S.undo = async k => { const r = await undo_(k); if (r) keep(); return r; };
+S.save = () => { give(`${A.scroll}_marks.json`, new Blob([JSON.stringify(collected())], { type: "application/json" })); return kept.filter(Boolean).length; };
+if (A.send) S.send = async () => {  // a form on GitHub with the marks in it; too many for an address go through the clipboard. Answers how many, and whether to paste
+  const c = collected(), n = kept.filter(Boolean).length; if (!n) return { n };
+  for (const q of Object.values(c.collections)) { delete q.color; const { all_round, part_of } = q.metadata; q.metadata = { ...(all_round ? { all_round } : {}), ...(part_of ? { part_of } : {}) }; for (const p of Object.values(q.points)) { p.p = p.p.map(v => Math.round(10 * v) / 10); delete p.creation_time; } }
+  const marks = "```json\n" + JSON.stringify(c) + "\n```", say = more => `${n === 1 ? "A mark" : n + " marks"} for ${A.scroll}, set in the browser. ${more}\n\n`, form = body => `${A.send}?title=${encodeURIComponent(`Marks for ${A.scroll} (${n})`)}&body=${encodeURIComponent(body)}`;
+  const all = form(say("What was wrong there, if you like:") + marks), paste = all.length > 7000; if (paste) await navigator.clipboard.writeText(marks);
+  window.open(paste ? form(say("What was wrong there, if you like:") + "(Click here and press Ctrl+V: the marks are in your clipboard.)\n") : all, "_blank", "noopener"); return { n, paste };
+};
+S.open = async text => {  // point collections of VC3D, also those of turnlinks.py live. Answers how many are set, and how many lie on no sheet
+  const c = JSON.parse(text), f = A.unit / (c.voxel_size_um || A.um), out = { set: 0, not: 0 }, marks = [];
+  for (const q of Object.values(c.collections || {})) {
+    const p = Object.entries(q.points || {}).sort((a, b) => a[0] - b[0]).map(e => e[1]); if (p.length < 2) continue;
+    const w = p.map(v => v.wind_a), one = w.some(v => v === null || v === undefined) || new Set(w).size === 1;
+    const whole = (q.metadata || {}).part_of, points = p.map(v => [2, 1, 0].map(i => (v.p[i] + 0.5) / f - 0.5)), last = marks.at(-1);
+    if (whole && last && last.whole === whole) { last.points.push(...points); last.numbers = one || !last.numbers ? null : [...last.numbers, ...w]; last.parts.push(p.length); }  // the same count at several heights is one mark
+    else marks.push({ whole, points, numbers: one ? null : w, name: whole || q.name || "", all_round: Boolean((q.metadata || {}).all_round) || /all round\s*$/i.test(q.name || ""), parts: whole ? [p.length] : null });
+  }
+  for (const m of marks) { const r = await S.mark(m); if (r && r.first !== undefined) out.first = r.first; r && !r.gone ? out.set++ : out.not++; }
+  return out;
+};
+S.restore = async () => { await loaded; let old = null; try { old = localStorage.getItem(KEEP); } catch { /* nothing kept */ } return old ? S.open(old) : null; };
+S.surface = async () => {
+  if (!FLAT.place) return null; const t0 = performance.now(); await new Promise(r => setTimeout(r, 20)); const r = surfaceFiles(...FLAT.place);
+  if (!r) return null; give(r.folder + ".zip", zip(r.files)); return { ...r, folder: r.folder + ".zip, in your downloads", seconds: (performance.now() - t0) / 1000 };
+};
+
+const tiles = new Map();
+function tile(l, row, col) {
+  const key = `${l}/${z}/${row}/${col}`;
+  let t = tiles.get(key);
+  if (!t) {
+    t = new Image(); t.ok = false;
+    t.onload = () => { t.ok = true; draw(); };
+    t.onerror = () => { t.gone = true; };
+    Promise.resolve(S.tile(l, z, row, col)).then(src => { if (src) t.src = src; else t.gone = true; });
+    tiles.set(key, t);
+    if (tiles.size > 400) tiles.delete(tiles.keys().next().value);
+  }
+  return t;
+}
+async function pieces() {
+  const want = z, p = await S.plane(z);
+  if (want !== z) return;
+  P = p;
+  await colours(false);
+}
+async function colours(show) {
+  if (trying) await trying; const want = z, k = await numbersAt(z);
+  if (want !== z || !P || k.length !== P.n) return;
+  if (show && K) {
+    const c = [];
+    for (let i = 0; i < k.length; i++) if (k[i] !== K[i]) c.push(i);
+    flash = c.length ? { c, t: performance.now() } : null;
+  }
+  const o = SHOW === null ? null : await S.others(z, SHOW); if (want !== z) return;
+  K = k; O = o && o.map(v => v === NONE ? v : v + SHIFT); T = null; if (show) KB = null; if (held) before(true); draw();
+  const b = await S.breaks(z);
+  if (want === z) { B = b || []; draw(); }
+}
+function go(plane) {
+  z = Math.min(A.z1, Math.max(A.z0, Math.round(plane)));
+  if (A.planes) z = A.planes.reduce((a, b) => Math.abs(b - z) < Math.abs(a - z) ? b : a);  // only some planes are in the page
+  $("z").value = z; $("zt").textContent = `${N(z)}, height ${(z * A.unit / 1e4).toFixed(2)} cm`;
+  CORE = A.core.reduce((a, b) => Math.abs(b[0] - z) < Math.abs(a[0] - z) ? b : a); NEW = P = K = B = O = KB = T = over = flash = null; $("tip").style.display = "none"; draw(); clearTimeout(go.t); go.t = setTimeout(pieces, 60);
+}
+
+async function before(on) {  // everything as it was before the last answer, as long as somebody holds B
+  if (trying) await trying; held = on; badge(); if (on && !KB && P) { const want = z, k = await S.before(z); if (want === z && P && k.length === P.n) KB = k.map(v => v - A.first + SINK + 1); } draw();
+}
+async function look(by, point) {  // the section shows the numbers of another unrolling, so shifted that they are ours at this place
+  SHOW = by; O = null; badge(); if (by === null) return draw();
+  const at = Math.round(point[0]), [p, k, o] = await Promise.all([S.plane(at), numbersAt(at), S.others(at, by)]); let best = null, least = 1e9, own = null, near = 40;
+  for (let i = 0; i < p.n; i++) { const d = Math.hypot(p.f[4 * i] - point[2], p.f[4 * i + 1] - point[1]); if (d < near) { near = d; own = k[i]; } }
+  for (let i = 0; i < p.n; i++) if (o[i] !== NONE) { const d = Math.hypot(p.f[4 * i] - point[2], p.f[4 * i + 1] - point[1]) + (k[i] === own ? 0 : 1000); if (d < least) { least = d; best = i; } }
+  if (SHOW !== by) return; SHIFT = best === null ? 0 : k[best] - o[best]; if (P) await colours(false);
+}
+function where(o, a, b, more) {  // between the two sheets of a question: where on the line from the one to the other does another unrolling count otherwise? Two parts of the line
+  const ux = b[2] - a[2], uy = b[1] - a[1], list = [];
+  for (let i = 0; i < P.n; i++) if (o[i] !== NONE && K[i] !== NONE) {
+    const x = P.f[4 * i] - a[2], y = P.f[4 * i + 1] - a[1], hx = P.f[4 * i + 2], hy = P.f[4 * i + 3], c = hx * uy - hy * ux, s = (y * ux - x * uy) / c;
+    if (Math.abs(s) < 1.2) { const t = ((x + s * hx) * ux + (y + s * hy) * uy) / (ux * ux + uy * uy); if (t > -0.05 && t < 1.05) list.push([t, o[i] - K[i]]); }  // it crosses the line
+  }
+  list.sort((p, q) => p[0] - q[0]); let best = null;
+  for (const d of new Set(list.map(q => q[1]))) {  // up to one place they differ by d, from there on by d + more, with as few exceptions as can be
+    let wrong = list.filter(q => q[1] !== d + more).length;
+    for (let i = 1; i < list.length; i++) { wrong += (list[i - 1][1] !== d) - (list[i - 1][1] !== d + more); if (!best || wrong < best.wrong) best = { wrong, i, d }; }
+  }
+  if (!best || best.wrong > 0.34 * list.length) return null;
+  const from = list.slice(0, best.i).filter(q => q[1] === best.d), to = list.slice(best.i).filter(q => q[1] === best.d + more);
+  return from.length && to.length ? [from.at(-1)[0], to[0][0]] : null;
+}
+function badge() {
+  const b = $("badge"); b.textContent = held ? "Before the last mark" : SHOW !== null ? `The numbers of ${WHO[SHOW]}. 1: ours` : ""; b.style.display = b.textContent ? "block" : "none";
+}
+
+// ---- drawing
+const X = x => (x - view.x) * view.s + C.clientWidth / 2, Y = y => (y - view.y) * view.s + C.clientHeight / 2;
+const back = e => { const r = C.getBoundingClientRect(); return [(e.clientX - r.left - r.width / 2) / view.s + view.x, (e.clientY - r.top - r.height / 2) / view.s + view.y]; };
+let asked = false;
+function draw() { if (!asked) { asked = true; requestAnimationFrame(paint); } }
+function paint() {
+  asked = false;
+  const W = C.clientWidth, H = C.clientHeight, r = window.devicePixelRatio || 1;
+  if (C.width !== Math.round(W * r) || C.height !== Math.round(H * r)) { C.width = Math.round(W * r); C.height = Math.round(H * r); }
+  G.setTransform(r, 0, 0, r, 0, 0); G.fillStyle = "#0e1012"; G.fillRect(0, 0, W, H);
+  const all = A.tiles || A.levels, fit = Math.ceil(-Math.log2(view.s * r) - 0.35), best = all.find(l => l <= fit) ?? all[all.length - 1];
+  for (const l of all.filter(l => l >= best && (A.tiles || l === all[0] || l === best))) {  // a coarse picture lies under the fine one until that has come
+    const f = 2 ** l, size = A.tile * f, x0 = view.x - W / 2 / view.s, y0 = view.y - H / 2 / view.s, x1 = view.x + W / 2 / view.s, y1 = view.y + H / 2 / view.s;
+    G.imageSmoothingEnabled = view.s * r * f < 3;
+    for (let row = Math.max(0, Math.floor(y0 / size)); row <= Math.min(y1, A.size[1]) / size; row++)
+      for (let col = Math.max(0, Math.floor(x0 / size)); col <= Math.min(x1, A.size[2]) / size; col++) {
+        const t = tile(l, row, col);
+        // voxel i of a coarse level covers the voxels f i .. f i + f - 1; their middle is f (i + 1/2) - 1/2
+        if (t.ok) G.drawImage(t, X(col * size - 0.5), Y(row * size - 0.5), size * view.s, size * view.s);
+      }
+    if (l === best) break;
+  }
+  if (view.s > 2.5) for (const c of A.close || []) if (c.z === z) {  // the scan in its own resolution, around places that need a close look
+    const x = X(c.x * c.step - 0.5), y = Y(c.y * c.step - 0.5), w = c.wide * c.step * view.s, h = c.high * c.step * view.s; if (x > W || y > H || x + w < 0 || y + h < 0) continue;
+    if (!c.im) { c.im = new Image(); c.im.onload = () => { c.ok = true; draw(); }; c.im.src = `ct/${c.name}.jpg`; }
+    if (c.ok) { G.imageSmoothingEnabled = view.s * r * c.step < 3; G.drawImage(c.im, x, y, w, h); }
+  }
+  if (P && K && !hidden && $("sheets").checked) sheets(W, H);
+  mark(W, H);
+  const mm = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20].find(v => v * 1000 / A.unit * view.s > 70) || 20;
+  $("bar").style.width = mm * 1000 / A.unit * view.s + "px"; $("bar").firstElementChild.textContent = mm + " mm";
+  if (flash) draw();
+  if (FL) flatPaint();
+}
+// ---- one sheet laid flat
+let FL = null, FO = null, FW = null, flatAsk = false, flatHover = null;  // the strip, the one before it, the one before the last mark, choosing one, the column under the mouse
+let BY = null, WHOLE = [], layAt = null;  // whose numbers it shows (null: ours, else one of A.witnesses), how whole the sheet is in each, its place
+const WHO = A.witnesses || [], TAKE = [20, 10];  // mm: so much of a sheet is taken over from another unrolling
+const FC = $("f"), FG = FC.getContext("2d");
+function flatParts(b) {  // what the program sends: a line of JSON, then the way of the sheet through the plane, the pictures, and where there is sheet
+  const bytes = new Uint8Array(b), end = bytes.indexOf(10) + 1, h = JSON.parse(new TextDecoder().decode(bytes.subarray(0, end))), n = h.rows * h.columns, o = end + 12 * h.way;
+  if (!h.rows) return h;
+  return { ...h, way: new Float32Array(b, end, 3 * h.way), ct: bytes.subarray(o, o + n), ink: h.pictures > 1 ? bytes.subarray(o + n, o + 2 * n) : null, there: bytes.subarray(o + h.pictures * n, o + (h.pictures + 1) * n), lit: h.lit ? bytes.subarray(o + (h.pictures + 1) * n) : null };
+}
+function windows(v, h, k) {  // sums over windows of 2 k + 1 pixels each way
+  const { rows, columns } = h, a = new Float64Array(v.length), b = new Float64Array(v.length);
+  for (let y = 0; y < rows; y++) for (let x = -k, s = 0, o = y * columns; x < columns; x++) { if (x + k < columns) s += v[o + x + k]; if (x > k) s -= v[o + x - k - 1]; if (x >= 0) a[o + x] = s; }
+  for (let x = 0; x < columns; x++) for (let y = -k, s = 0; y < rows; y++) { if (y + k < rows) s += a[(y + k) * columns + x]; if (y > k) s -= a[(y - k - 1) * columns + x]; if (y >= 0) b[y * columns + x] = s; }
+  return b;
+}
+function flatDraw(h) {
+  const { ct, ink, there } = h, n = h.rows * h.columns, k = Math.round(1200 / h.step / A.unit);  // the scan is not equally bright everywhere: seen against 1.2 mm around
+  const many = windows(there, h, k), one = windows(ct.map((v, i) => there[i] ? v : 0), h, k), two = windows(Float32Array.from(ct, (v, i) => there[i] ? v * v : 0), h, k);
+  const c = document.createElement("canvas"), g = c.getContext("2d"), im = g.createImageData(c.width = h.columns, c.height = h.rows), d = im.data;
+  for (let i = 0; i < n; i++) if (there[i]) {
+    const mean = one[i] / many[i], wide = Math.max(6, Math.sqrt(Math.max(0, two[i] / many[i] - mean * mean)));
+    const v = (Math.max(0, Math.min(1, 0.55 + (ct[i] - mean) / wide / 4.4)) * 0.6 + 0.38) * (1 - 0.9 * (ink ? Math.max(0, Math.min(1, (ink[i] - 70) / 110)) : 0)) * 255;
+    d[4 * i] = v; d[4 * i + 1] = 0.84 * v; d[4 * i + 2] = 0.66 * v; d[4 * i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); let lit = null;
+  if (h.lit && h.lit.some(Boolean)) {  // where the last mark has changed the number of a piece
+    lit = document.createElement("canvas"); const q = lit.getContext("2d"), m = q.createImageData(lit.width = h.columns, lit.height = h.rows); for (let i = 0; i < n; i++) if (h.lit[i]) { m.data[4 * i] = 120; m.data[4 * i + 1] = 200; m.data[4 * i + 2] = 255; m.data[4 * i + 3] = 255; } q.putImageData(m, 0, 0);
+  }
+  h.ct = h.ink = h.there = h.lit = null; const own = h.winding === null || h.winding === undefined ? {} : { winding: h.winding - A.first + 1, turns: h.turns - A.first + 1 };  // counted from the core, as in the section
+  return { ...h, winding: null, ...own, c, lit, inked: Boolean(ink), x: FL ? FL.x : h.columns / 2, y: FL ? FL.y : h.rows / 2, zoom: FL ? FL.zoom : 1 };
+}
+async function lay(point, by = null) {  // by: as another unrolling has the sheet
+  await still(); const r = await S.flat(point, by); if (r !== true) { $("hint").textContent = r || "No sheet there."; return; }
+  if (by === null) { WHOLE = []; FW = null; if (FL) { FL.x = null; FL.zoom = 1; } }
+  try { history.replaceState(null, "", "#" + [point[0], point[2], point[1]].map(Math.round)); } catch { /* a page that may not */ }
+  layAt = point; BY = by; document.body.classList.remove("ask"); document.body.classList.add("flat"); look(by, point); await flatWait();
+}
+function who() {  // the same sheet in every unrolling, or, with a question, their counts and their numbers
+  const w = $("who"), asking = offer && offer.e.places; w.textContent = "";
+  $("fv").hidden = BY !== null; $("ft").hidden = BY === null; $("fn").hidden = BY === null || !offer || asking;
+  requestAnimationFrame(() => document.documentElement.style.setProperty("--flat", $("flat").offsetHeight + "px"));
+  if (!WHO.length || !layAt && !asking) return;
+  const add = (text, title, press, kind) => { const b = document.createElement("button"); b.innerHTML = text; b.title = title; b.onclick = press; if (kind) b.classList.add(kind); w.append(b); return b; };
+  if (asking) {
+    const q = offer.e.places[offer.k];
+    if (!offer.e.state) { add(`${["", "One", "Two", "Three"][Math.abs(offer.e.more)] || Math.abs(offer.e.more)} ${offer.e.more > 0 ? "more" : "fewer"}<kbd>O</kbd>`, "The other count is right, and it holds all the way round. Everything outside moves along", () => set(true), "main"); add("No<kbd>X</kbd>", "Our count is right. On to the next suggestion", no); }
+    ["TurnLinks", ...WHO].forEach((name, i) => { const v = i ? (q.counts || {})[name] : q.has; add(`${name}${v === undefined ? "" : ` ${v}`}<kbd>${i + 1}</kbd>`, v === undefined ? `${name} does not have both sheets here. Shows its numbers` : `${name} counts ${v} from the one to the other. Shows its numbers`, () => look(i ? i - 1 : null, q.points[0]).then(who), (SHOW === null ? 0 : SHOW + 1) === i ? "on" : ""); }); return;
+  }
+  ["TurnLinks", ...WHO].forEach((name, i) => { const v = WHOLE[i], b = add(`${name}${v === undefined || v === null ? "" : ` ${Math.round(100 * v)} %`}<kbd>${i + 1}</kbd>`, v === null ? `${name} has no surface here` : `The same sheet as ${name} has it. The number: so much of it is there, 3 cm to either side`, () => lay(layAt, i ? i - 1 : null), (BY === null ? 0 : BY + 1) === i ? "on" : ""); b.disabled = v === null; });
+}
+const still = async () => { if (trying) { if (S.quit) S.quit(); await trying; } };  // whoever wants something does not wait for a trial
+async function foresee() {  // what T would do: the part is taken over, looked at and given back at once
+  if (BY === null || !S.effect || !FL || busy) return null;
+  await still(); const h = FL, by = BY, x = FL.x, done_ = {}; if (busy || h !== FL) return null;
+  h.effect = undefined; trying = S.effect(x).catch(() => null); const r = await trying; trying = null; if (h !== FL || by !== BY || x !== FL.x) return null;
+  if (r && r.numbers && P && K && r.numbers.length === P.n && Math.abs(z - FL.z) < 1) r.red = (twins(r.numbers).length - twins(K).length) / 2;
+  h.effect = r; naming(); return r;
+}
+const hurts = r => r && !r.gone && (r.torn > 100 || r.whole !== undefined && WHOLE.length && (r.whole ?? 0) < (WHOLE[0] ?? 0) + 0.02);  // it tears a sheet elsewhere, or ours is not more whole then
+function effect(r) {  // in words
+  if (r === undefined) return S.effect ? " What would T do? ..." : ""; if (r === null) return " There is too little of it in the frame.";
+  if (r.gone) return " T would move much: the search takes more than four seconds."; if (!r.changed) return " T would change nothing.";
+  const t = Math.abs(r.torn), pc = v => Math.round(100 * (v ?? 0)), dots = (n, less) => `${N(n)} ${less ? "fewer" : "more"}`;
+  return ` T would move ${N(r.moved ?? r.changed)} pieces of sheet. Of ours ${pc(r.whole)} % would be there, now ${pc(WHOLE[0])}. White dots: ${dots(t, r.torn < 0)}${r.torn > 100 ? ", so a sheet is torn elsewhere" : ""}.${r.red ? ` Red dots in this plane: ${dots(Math.abs(r.red), r.red < 0)}.` : ""}`;
+}
+async function takeOver() {  // a part of the sheet as another unrolling has it becomes a mark
+  if (BY === null || busy || !FL) return;
+  busy = true; await still(); const e = offer && offer.e; offer = null; const r = await patient(S.take(FL.x)); busy = false; BY = null; look(null); who();
+  if (r) { await said(r, e); if (r.gone && e) e.state = null; } else if (e) chips(); say(); if (!r || !r.changed) flatWait();
+}
+async function saveSurface() {  // the sheet that is laid flat becomes a surface for VC3D
+  if (!S.surface || !FL || BY !== null || busy) return; await still();
+  busy = true; $("time").textContent = "..."; $("what").textContent = "The surface of this sheet is being made."; const r = await S.surface(); busy = false;
+  if (!r) { $("hint").textContent = "Too little of this sheet for a surface."; return; }
+  $("time").textContent = `${r.seconds.toFixed(1)} s`; $("what").innerHTML = `<b>${r.area_cm2.toFixed(0)} cm² of this sheet</b> are saved as a surface for VC3D, ${r.detected_cm2.toFixed(0)} cm² of them on a detected sheet: <span></span>`; $("what").lastChild.textContent = r.folder;
+}
+let waits = 0;
+async function flatWait(again = false) {  // again: after a mark, the same place with other numbers
+  const turn = ++waits;
+  for (let still = 0; ; ) {
+    const r = await S.flatShare(); if (turn !== waits) return;  // a later one draws it
+    if (r.share >= 1 && (!FL || r.count !== FL.count)) break;
+    if (r.share >= 1 && ++still > 20) return naming();  // nothing new comes
+    clearTimeout(lay.t); caption("", `Reading the scan along this sheet ... ${Math.round(100 * r.share)} %`); await wait(r.share > 0 ? 200 : 40);
+  }
+  const h = await S.flatRead(); if (turn !== waits) return; if (h.whole) WHOLE = h.whole;
+  if (!h.rows) { if (FL) FL.count = h.count; caption("", `${BY === null ? "There is" : WHO[BY] + " has"} no sheet here.`); BY = FL && FL.by !== undefined ? FL.by : null; who(); return; }
+  const last = FL; FL = flatDraw(h); if (FL.x === null) { FL.x = FL.columns / 2; FL.y = FL.rows / 2; } else if (last) FO = { c: last.c, t: performance.now() };
+  if (again && last && last.by === null && BY === null) { FW = last; if (FL.lit) FL.since = performance.now(); } else if (last && FL.by === null && last.by === null && !again) FW = null;
+  FC.style.height = Math.round(Math.min(236, Math.max(96, FL.rows * C.clientWidth * FL.step * A.unit / 40000))) + "px";  // at least 4 cm of a low slab
+  naming(again); if (BY !== null) FL.trial = foresee();
+}
+function naming(again = false) {  // what the strip shows
+  const n = FL.winding === null ? "" : `Winding ${FL.winding}`, was = n && FW && FW.winding !== FL.winding && again;
+  const edge = BY !== null ? `The same sheet as ${WHO[BY]} has it.${effect(FL.effect)}` : `${n ? ", the" : "The"} sheet with the white edge${NARROW.matches ? "" : ", laid flat as the numbers are now"}.`;
+  caption(n, (was ? `, ${FW.winding} before. The same place in the middle, and the sheet that runs through it now.` : edge) + (NARROW.matches || BY !== null ? "" : ` Papyrus: scan.${FL.inked ? " Writing: ink prediction." : ""}`)); who(); if (offer) say(); draw();
+  clearTimeout(lay.t); if (BY === null) lay.t = setTimeout(() => { const s = $("fs").lastChild; s.style.opacity = 0; lay.t = setTimeout(() => { s.textContent = ""; }, 700); }, was ? 12000 : 6000);  // it would hide the papyrus
+}
+function caption(name, text) { const p = $("fs"); p.firstChild.textContent = name; p.lastChild.textContent = text; p.lastChild.style.opacity = 1; p.style.display = name || text ? "" : "none"; }
+function flatPlace() {  // how the strip lies in its window: pixels per picture point, and where its corner is
+  const W = FC.clientWidth || 1, H = FC.clientHeight || 1, s = H / FL.rows * FL.zoom, high = FL.rows / 2 / FL.zoom; FL.y = Math.max(high, Math.min(FL.rows - high, FL.y)); return { W, H, s, X0: W / 2 - FL.x * s, Y0: H / 2 - FL.y * s };
+}
+function flatPaint() {
+  const r = window.devicePixelRatio || 1, old = held && FW ? FW : null, { W, H, s, X0, Y0 } = flatPlace(); if (FC.width !== Math.round(W * r) || FC.height !== Math.round(H * r)) { FC.width = Math.round(W * r); FC.height = Math.round(H * r); }
+  const put = c => FG.drawImage(c, X0, Y0, FL.columns * s, FL.rows * s); FG.setTransform(r, 0, 0, r, 0, 0); FG.fillStyle = "#17181a"; FG.fillRect(0, 0, W, H); FG.imageSmoothingQuality = "high";
+  put(old ? old.c : FL.c);
+  if (FO && !old) { const t = (performance.now() - FO.t) / 700; if (t >= 1) FO = null; else { FG.globalAlpha = 1 - t; FG.fillStyle = "#17181a"; FG.fillRect(0, 0, W, H); put(FO.c); FG.globalAlpha = 1; draw(); } }
+  if (FL.lit && FL.since && !old) { const t = (performance.now() - FL.since) / 3500; if (t < 1) { FG.globalAlpha = 0.6 * Math.min(1, 2 - 2 * t); put(FL.lit); FG.globalAlpha = 1; draw(); } }  // what the last mark has brought
+  const row = q => Y0 + (FL.rows / 2 + (q - FL.z) / FL.step * (FL.down ? -1 : 1)) * s, y = row(z); FG.fillStyle = "rgba(255,210,74,.6)"; FG.fillRect(0, y - 0.5, W, 1);
+  const dotted = p => { const c = flatColumn(p[1], p[2]); if (c === null || Math.abs(p[0] - FL.z) > FL.rows) return; FG.beginPath(); FG.arc(X0 + c * s, row(p[0]), small ? 1 : 3.5, 0, 7); FG.fillStyle = "#ffd24a"; FG.fill(); if (!small) { FG.lineWidth = 1.5; FG.strokeStyle = "#1a1400"; FG.stroke(); } };
+  let small = false; for (const m of marks) if (m) { small = m.points.length > 40; m.points.forEach(dotted); } small = false; points.forEach(dotted);
+  if (BY !== null) {  // what "take" takes
+    const w = 1000 * TAKE[0] / FL.step / A.unit * s, h = Math.min(FL.rows * s - 4, 1000 * TAKE[1] / FL.step / A.unit * s); FG.setLineDash([6, 5]); FG.lineWidth = 2; FG.strokeStyle = "#ffd24a"; FG.strokeRect(W / 2 - w / 2, Y0 + FL.rows / 2 * s - h / 2, w, h); FG.setLineDash([]);
+  }
+  if (over !== null && P && K) { const c = flatColumn(P.f[4 * over + 1], P.f[4 * over]); if (c !== null) { FG.fillStyle = "#fff"; FG.fillRect(X0 + c * s - 0.75, 0, 1.5, H); } }
+}
+function flatColumn(y, x) {  // where a place of the plane lies on the strip, or null
+  let best = null, least = 64; for (let i = 0; i < FL.way.length; i += 3) { const d = (FL.way[i + 1] - y) ** 2 + (FL.way[i + 2] - x) ** 2; if (d < least) { least = d; best = FL.way[i]; } } return best;
+}
+{
+  let drag = null;
+  const at = e => { const b = FC.getBoundingClientRect(), { s, X0, Y0 } = flatPlace(); return [(e.clientX - b.left - X0) / s, (e.clientY - b.top - Y0) / s]; };
+  const spot = c => { let i = 0; while (i < FL.way.length - 3 && FL.way[i] < c) i += 3; return [FL.way[i + 1], FL.way[i + 2]]; };
+  FC.addEventListener("pointerdown", e => { if (!FL) return; FC.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, at: FL.x, row: FL.y, moved: false }; });
+  FC.addEventListener("pointermove", e => {
+    if (!FL) return;
+    if (drag) { const { s } = flatPlace(); drag.moved = drag.moved || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4; if (drag.moved) { FL.x = drag.at - (e.clientX - drag.x) / s; FL.y = drag.row - (e.clientY - drag.y) / s; draw(); } return; }
+    flatHover = [z, ...spot(at(e)[0])]; draw();
+  });
+  FC.addEventListener("pointerup", async e => {  // a click: the section goes there
+    const was = drag; drag = null; if (!was || !FL) return; if (was.moved) { if (BY !== null) { FL.effect = undefined; naming(); FL.trial = foresee(); } return; }
+    const [c, r] = at(e), [y, x] = spot(c), n = FL.winding; view = { x, y, s: Math.max(view.s, 2) }; go(FL.z + (r - FL.rows / 2) * FL.step * (FL.down ? -1 : 1)); ring = [z, y, x];
+    while (!P || !K) await wait(40); let best = null, least = 80;  // the sheet can lie a little further at another height
+    for (let i = 0; i < P.n; i++) { const d = Math.hypot(P.f[4 * i] - x, P.f[4 * i + 1] - y) + (n !== null && Math.abs(K[i] - n) > 1 ? 1000 : 0); if (d < least) { least = d; best = i; } }
+    if (best !== null) { ring = [z, P.f[4 * best + 1], P.f[4 * best]]; view.x = ring[2]; view.y = ring[1]; } draw();
+  });
+  FC.addEventListener("wheel", e => { e.preventDefault(); if (!FL) return; const [c, r] = at(e), zoom = Math.max(1, Math.min(6, FL.zoom * Math.exp(-(e.deltaY || e.deltaX) * 0.0015))), k = FL.zoom / zoom; FL.x = c - (c - FL.x) * k; FL.y = r - (r - FL.y) * k; FL.zoom = zoom; draw(); }, { passive: false });
+  FC.addEventListener("pointerleave", () => { flatHover = null; draw(); });
+}
+const sense_ = i => { const c = CORE; return A.sense * (Math.atan2(P.f[4 * i + 1] - c[2], P.f[4 * i] - c[1]) / (2 * Math.PI) - A.cut); };
+let CORE = A.core[0];  // near this plane
+const shown = () => held && KB ? KB : SHOW !== null && O ? O : K;  // the numbers that the section shows
+function fresh(list, old, far = 4) {  // the dots of a list that have none of the old ones beside them
+  const out = []; for (let i = 0; i < list.length; i += 2) { let is = true; for (let j = 0; j < old.length && is; j += 2) is = Math.abs(list[i] - old[j]) > far || Math.abs(list[i + 1] - old[j + 1]) > far; if (is) out.push(list[i], list[i + 1]); } return out;
+}
+function twins(k) {  // two strands side by side with one number: x, y in between. Closer than 90 um they can be the two layers of one sheet
+  const f = P.f, out = [], cell = 16, grid = new Map(), u = 1000 / A.unit, low = 0.09 * u, high = 0.21 * u, near1 = d => d - Math.round(d);
+  const c = CORE, turn = i => Math.atan2(f[4 * i + 1] - c[2], f[4 * i] - c[1]) / (2 * Math.PI), steps = a => A.sense * Math.floor(a - A.cut);
+  for (let i = 0; i < P.n; i++) { if (k[i] === NONE) continue; const key = Math.floor(f[4 * i] / cell) * 4096 + Math.floor(f[4 * i + 1] / cell); if (!grid.has(key)) grid.set(key, []); grid.get(key).push(i); }
+  for (const [key, some] of grid) for (const i of some) {
+    const a = f[4 * i + 2], b = f[4 * i + 3], l = Math.hypot(a, b) || 1;
+    for (const to of [0, 1, 4095, 4096, 4097]) for (const j of grid.get(key + to) || []) {
+      if (to === 0 && j <= i || Math.abs(k[i] - k[j]) > 1) continue;
+      const dx = f[4 * j] - f[4 * i], dy = f[4 * j + 1] - f[4 * i + 1], off = Math.abs(dx * b - dy * a) / l; if (off < low || off > high || Math.abs(dx * a + dy * b) / l > 7) continue;
+      if (Math.abs(a * f[4 * j + 2] + b * f[4 * j + 3]) < 0.94 * l * Math.hypot(f[4 * j + 2], f[4 * j + 3])) continue;
+      const ti = turn(i); if (k[i] - steps(ti) === k[j] - steps(ti + near1(turn(j) - ti))) out.push(f[4 * i] + dx / 2, f[4 * i + 1] + dy / 2);
+    }
+  }
+  return Object.assign(out, { of: k });
+}
+function sheets(W, H) {
+  const f = P.f, k = shown(), s = view.s, wide = Math.max(1.1, Math.min(3.2, s * 1.7)), lines = COLOURS.map(() => new Path2D()), same = new Path2D(), none = new Path2D();
+  const chosen = over !== null && k[over] !== NONE ? k[over] : null, put = (path, i) => {
+    const x = X(f[4 * i]), y = Y(f[4 * i + 1]), a = f[4 * i + 2] * s, b = f[4 * i + 3] * s;
+    path.moveTo(x - a, y - b); path.lineTo(x + a, y + b);
+  };
+  const near = i => { const x = X(f[4 * i]), y = Y(f[4 * i + 1]); return x > -30 && y > -30 && x < W + 30 && y < H + 30; };
+  for (let i = 0; i < P.n; i++) if (near(i)) { if (k[i] === NONE) { put(none, i); continue; } put(lines[((k[i] % 8) + 8) % 8], i); if (chosen !== null && k[i] === chosen) put(same, i); }
+  G.lineCap = "round";
+  if (KB && held) { const p = new Path2D(); for (let i = 0; i < P.n; i++) if (KB[i] !== K[i] && near(i)) put(p, i); G.strokeStyle = "#fff"; G.lineWidth = wide + 4; G.stroke(p); }  // what the last mark has changed
+  if (FL && FL.wide && !(held && KB) && !document.body.classList.contains("ask")) {  // the sheet that is laid flat below has a white edge, and what T would take over a yellow one
+    const edge = new Path2D(), taken = new Path2D(), less = BY === null ? 0 : SHIFT, v = BY === null ? K : O, share = FL.wide / 1.25, mid = (FL.x - FL.columns / 2) / (FL.columns / 2) * share, half = 1000 * TAKE[0] / FL.step / A.unit / FL.columns * share;
+    if (v) for (let i = 0; i < P.n; i++) if (v[i] !== NONE && near(i)) { const p = sense_(i), f = v[i] - less + p - Math.floor(p) - FL.turns; if (Math.abs(f) < Math.min(share, 0.5)) put(BY !== null && Math.abs(f * FL.outward - mid) < half ? taken : edge, i); }
+    G.lineWidth = wide + 5; G.globalAlpha = 0.95; G.strokeStyle = "#fff"; G.stroke(edge); G.strokeStyle = "#ffd24a"; G.stroke(taken);
+  }
+  G.globalAlpha = 0.9; G.lineWidth = Math.min(1.2, wide); G.strokeStyle = "#7c868e"; G.stroke(none); G.lineWidth = wide;
+  lines.forEach((p, i) => { G.strokeStyle = COLOURS[i]; G.stroke(p); });
+  if (chosen !== null) { G.strokeStyle = "#fff"; G.lineWidth = wide + 1.6; G.stroke(same); }
+  if (flash) {
+    const t = (performance.now() - flash.t) / 1600, p = new Path2D();
+    if (t >= 1) flash = null;
+    else { for (const i of flash.c) if (near(i)) put(p, i); G.globalAlpha = 1 - t; G.strokeStyle = "#fff"; G.lineWidth = wide + 5 * (1 - t); G.stroke(p); }
+  }
+  G.globalAlpha = 1;
+  const d = Math.max(1.4, Math.min(3, s * 1.1)), spots = (list, colour, d) => { G.fillStyle = colour; for (let i = 0; i < list.length; i += 2) { const x = X(list[i]), y = Y(list[i + 1]); if (x > 0 && y > 0 && x < W && y < H) G.fillRect(x - d / 2, y - d / 2, d, d); } };
+  if (s > 1 && $("twins").checked) { if (!T || T.of !== k) T = twins(k); spots(T, "#ff3b3b", d + 0.6); }
+  if (B && $("breaks").checked && s > 0.5 && k === K) spots(B, "#fff", d);
+  if (NEW && s > 1 && k === K) for (const [list, colour] of [[NEW.white, "#fff"], [NEW.red, "#ff3b3b"]]) { G.beginPath(); for (let i = 0; i < list.length; i += 2) { const x = X(list[i]), y = Y(list[i + 1]); G.moveTo(x + 8, y); G.arc(x, y, 8, 0, 7); } G.lineWidth = 1.6; G.strokeStyle = colour; G.stroke(); }  // what the last mark has brought here
+  if (s > 1.4 && $("names").checked) {  // a number now and then on every winding
+    const seen = new Set(), step = 330; G.font = "600 11px system-ui, sans-serif"; G.textAlign = "center"; G.textBaseline = "middle"; G.lineWidth = 3; G.lineJoin = "round";
+    for (let i = 0; i < P.n; i++) if (k[i] !== NONE && near(i)) {
+      const x = X(f[4 * i]), y = Y(f[4 * i + 1]), key = k[i] + "," + Math.floor((x + (k[i] & 3) * step / 4) / step) + "," + Math.floor((y + (k[i] & 3) * step / 4) / step);
+      if (seen.has(key)) continue; seen.add(key);
+      G.strokeStyle = "rgba(10,12,14,.9)"; G.strokeText(k[i], x, y); G.fillStyle = COLOURS[((k[i] % 8) + 8) % 8]; G.fillText(k[i], x, y);
+    }
+  }
+}
+function dot(x, y, text, bad) {
+  G.beginPath(); G.arc(x, y, 4.5, 0, 7); G.fillStyle = "#ffd24a"; G.fill(); G.lineWidth = 2; G.strokeStyle = "#1a1400"; G.stroke();
+  // above the point the number that the mark asks for, below it the one that the sheet has now, if that is another one
+  G.font = "700 13px system-ui, sans-serif"; G.textAlign = "center"; G.textBaseline = "middle"; G.lineWidth = 4; G.lineJoin = "round"; G.strokeStyle = "rgba(10,12,14,.92)";
+  if (text !== null) { G.strokeText(text, x, y - 15); G.fillStyle = "#ffd24a"; G.fillText(text, x, y - 15); }
+  if (bad !== null) { G.strokeText(bad, x, y + 16); G.fillStyle = "#ff5d5d"; G.fillText(bad, x, y + 16); }
+}
+function mark() {
+  for (const m of marks) if (m) {
+    const here = m.points.filter(p => Math.abs(p[0] - z) < 13); if (!here.length) continue;
+    G.beginPath(); here.forEach((p, i) => G[i ? "lineTo" : "moveTo"](X(p[2]), Y(p[1]))); G.strokeStyle = "rgba(255,210,74,.55)"; G.lineWidth = 1.2; if (here.length === m.points.length) G.stroke();
+    if (view.s > 0.5) for (const p of here) { G.beginPath(); G.arc(X(p[2]), Y(p[1]), 3, 0, 7); G.fillStyle = "#ffd24a"; G.fill(); }
+  }
+  if (points.length) {
+    G.beginPath(); points.forEach((p, i) => G[i ? "lineTo" : "moveTo"](X(p[2]), Y(p[1]))); G.setLineDash(mode === "same" ? [5, 5] : []); G.strokeStyle = "#ffd24a"; G.lineWidth = 1.5; G.stroke(); G.setLineDash([]);
+    if (offer && offer.at && points.length > 1) {  // a question: the place where the other one has a winding more or fewer
+      const [a, b] = points, on = t => [X(a[2] + t * (b[2] - a[2])), Y(a[1] + t * (b[1] - a[1]))], l = Math.max(1, Math.hypot(b[1] - a[1], b[2] - a[2]) * view.s), t = (offer.at[0] + offer.at[1]) / 2, h = Math.max(7 / l, (offer.at[1] - offer.at[0]) / 2);
+      const [x0, y0] = on(t - h), [x1, y1] = on(t + h), nx = -(y1 - y0) / (2 * h * l) * 11, ny = (x1 - x0) / (2 * h * l) * 11;
+      G.beginPath(); G.moveTo(x0, y0); G.lineTo(x1, y1); for (const [x, y] of [[x0, y0], [x1, y1]]) { G.moveTo(x - nx, y - ny); G.lineTo(x + nx, y + ny); }
+      for (const [colour, wide] of [["#0e1012", 6], ["#ff5d5d", 2.6]]) { G.strokeStyle = colour; G.lineWidth = wide; G.stroke(); }  // thin, so that the scan is seen there
+    }
+    points.forEach((p, i) => {  // one sheet: the number that the first one has is yellow, another one red
+      const k = found(p), want = mode === "across" ? numbers[i] : found(points[0]), other = k !== null && k !== want ? k : null;
+      dot(X(p[2]), Y(p[1]), mode === "across" ? String(want) : k !== null && other === null ? String(k) : null, other);
+    });
+  }
+  if (flatHover) { G.beginPath(); G.arc(X(flatHover[2]), Y(flatHover[1]), 9, 0, 7); G.strokeStyle = "#fff"; G.lineWidth = 2; G.stroke(); }
+  if (ring) { const t = (performance.now() % 1400) / 1400; G.beginPath(); G.arc(X(ring[2]), Y(ring[1]), 16 + 26 * t, 0, 7); G.strokeStyle = `rgba(255,255,255,${1 - t})`; G.lineWidth = 2.5; G.stroke(); draw(); }
+}
+
+// ---- marks
+function nearest(x, y, far) {  // the piece of sheet under a place of the plane
+  if (!P || !K) return null;
+  let best = null, least = far;
+  for (let i = 0; i < P.n; i++) {
+    const dx = x - P.f[4 * i], dy = y - P.f[4 * i + 1];
+    if (Math.abs(dx) > 26 || Math.abs(dy) > 26) continue;
+    const a = P.f[4 * i + 2], b = P.f[4 * i + 3], l = Math.hypot(a, b) || 1, along = Math.abs(dx * a + dy * b) / l, off = Math.abs(dx * b - dy * a) / l, d = off + Math.max(0, along - l) * 0.8;
+    if (d < least) { least = d; best = i; }
+  }
+  return best;
+}
+const found = p => { if (!P || !K) return null; let i = NODE.has(p) ? P.node.indexOf(NODE.get(p)) : -1; if (i < 0) i = nearest(p[2], p[1], 3); return i === null ? null : K[i]; };
+function click(x, y) {
+  const asking = offer && offer.e.places; offer = null;
+  if (flatAsk) { flatAsk = false; say(); lay([z, y, x]); return; }
+  if (asking) { points = []; numbers = []; document.body.classList.remove("ask"); }  // somebody counts for himself
+  const i = nearest(x, y, Math.max(2.5, Math.min(5, 9 / view.s)));  // the next sheet can be 6 voxels away
+  if (i !== null) { const f = P.f, a = f[4 * i + 2], b = f[4 * i + 3], l = a * a + b * b, t = Math.max(-1, Math.min(1, ((x - f[4 * i]) * a + (y - f[4 * i + 1]) * b) / l)); x = f[4 * i] + t * a; y = f[4 * i + 1] + t * b; }  // onto the sheet
+  points.push([z, y, x]); if (i !== null) NODE.set(points.at(-1), P.node[i]);
+  numbers.push(numbers.length ? numbers[numbers.length - 1] + 1 : i === null ? 1 : K[i]);
+  say();
+}
+function drop() { points = []; numbers = []; offer = null; say(); }
+async function patient(answer) {  // most answers come at once; for the others the seconds are counted
+  let long = false; const t0 = performance.now(), t = setInterval(() => {
+    const s = (performance.now() - t0) / 1000; if (s < 0.5) return;
+    $("time").textContent = s.toFixed(1) + " s ..."; if (long) return; long = true;
+    $("what").textContent = "The search for the new minimum goes far through the scroll. ";
+    if (S.quit) { const b = document.createElement("button"); b.innerHTML = "Give it up<kbd>Z</kbd>"; b.onclick = () => S.quit(); $("what").append(b); }
+  }, 100);
+  try { return await answer; } finally { clearInterval(t); }
+}
+const miscount = () => {  // the count of the points that are set, against the numbers there
+  if (mode !== "across" || points.length < 2) return false; const k = points.map(found); return k.some((v, j) => j && v !== null && k[j - 1] !== null && numbers[j] - numbers[j - 1] !== v - k[j - 1]);
+};
+let last = null;  // the last mark, if it was a count that changed something here only
+// What has been done, for Z, and what Z has taken back, for Shift + Z: { set or taken away, mark: { k: its place in the list or null, m: what S.mark needs, e: the suggestion it answers } }
+let done = [], undone = [];
+async function set(round = false) {  // round: the count holds all the way round the core
+  if (busy || points.length < 2 && !(round && last)) return;
+  busy = true; await still();
+  if (points.length < 2) { ({ points, numbers } = last); const d = done.pop(); core(await patient(S.undo(d && d.mark.k !== null ? d.mark.k : undefined))); }
+  const q = offer && offer.e.places ? offer.e : null, e = round && q && q.heights ? q : null, m = e ? { points: e.heights.flatMap(q => q.points), numbers: e.heights.flatMap(q => [0, q.has + e.more]), parts: e.heights.map(() => 2), all_round: true, name: `counted as ${e.names.join(" and ")}` }
+    : { points, numbers: mode === "across" ? numbers : null, all_round: round, nodes: points.map(p => NODE.get(p) ?? -1) }, r = await patient(S.mark(m));  // the answer to a question is said of all its heights
+  busy = false; last = r && !r.gone && r.changed && m.numbers && !round ? { points, numbers } : null;
+  if (!r) { $("time").textContent = "No sheet there"; $("what").textContent = "At least two of the points must lie on a piece of sheet."; return; }
+  if (r.gone) return tell(r, m);  // the points stay
+  if (q) { offer = null; document.body.classList.remove("ask"); if (SHOW !== null) look(null); }
+  points = []; numbers = []; ring = null; await said(r, q, m);
+}
+async function said(r, e, m = true) {  // after an answer to a mark that has been set
+  core(r); tell(r, m); if (r.gone) return; await load();
+  const q = marks[r.mark]; if (q) { done.push({ set: true, mark: { k: r.mark, m: { points: q.points, numbers: q.numbers, name: q.name, all_round: q.all_round, parts: q.parts }, e } }); undone = []; if (e) { e.state = "taken"; chips(); } }
+  await after(r);
+}
+async function after(r, set = true) {  // the numbers have changed: the section, the strip, and the dots of this plane
+  const old = K, P0 = P, B0 = B, q = torn = []; tear = -1; label(); if (set && r.torn > 30 && S.tears) S.tears().then(l => { if (torn === q && l.length) { torn = l.filter(c => c[3] > 0.2 * l[0][3]).slice(0, 5); label(); } });
+  await colours(true); say(); if (FL && r.changed) BY === null ? flatWait(true) : lay(layAt);
+  if (!r.changed || !old || P !== P0 || !K) return; const red = twins(K), was = twins(old), more = (red.length - was.length) / 2;
+  NEW = { red: fresh(red, was), white: B && B0 ? fresh(B, B0) : [] }; const rings = NEW.red.length + NEW.white.length > 0;
+  if (more) $("what").insertAdjacentHTML("beforeend", ` Red dots in this plane: ${N(Math.abs(more))} ${more < 0 ? "fewer" : "<b>more</b>"}.`);
+  if (rings) $("what").insertAdjacentHTML("beforeend", " New dots here have a ring."); draw();
+}
+async function change(d, on) {  // sets a mark (again) or takes it away
+  await still(); const q = d.mark, r = await patient(on ? S.mark(q.m) : S.undo(q.k)); core(r); if (!r || r.gone) { if (r) tell(r, on ? q.m : null); return false; }
+  q.k = on ? r.mark : null; last = null; tell(r, on ? q.m : null, on ? "Set again. " : "Mark taken away. "); if (q.e) { q.e.state = on ? "taken" : null; chips(); } await load(); await after(r, on); return true;
+}
+async function undo(k) {  // k: this mark of the list goes. Else what was done last is taken back
+  if (busy) return;
+  if (k !== undefined) {
+    const known = [...done].reverse().find(d => d.mark.k === k), q = marks[k], d = { set: false, mark: known ? known.mark : { k, m: { points: q.points, numbers: q.numbers, name: q.name, all_round: q.all_round, parts: q.parts } } };
+    busy = true; if (await change(d, false)) { done.push(d); undone = []; } busy = false; return say();
+  }
+  const d = done.pop(); if (!d) { $("time").textContent = "Nothing to undo"; $("what").textContent = marks.some(Boolean) ? "The marks in the list are older than this visit. \"Remove\" takes one of them away." : ""; return; }
+  busy = true; if (await change(d, !d.set)) undone.push(d); else done.push(d); busy = false; say();
+}
+const clean = () => { if ($("time").textContent === "Nothing to undo") { $("time").textContent = "Ready"; $("what").textContent = ""; } };
+async function redo() {
+  if (busy) return; const d = undone.pop(); if (!d) return;
+  busy = true; if (await change(d, d.set)) done.push(d); else undone.push(d); busy = false; say();
+}
+const TH = n => n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th");
+function tell(r, m, first = "") {
+  if (r.gone) { $("time").textContent = "Given up"; $("what").textContent = "Nothing has changed, and the numbers are as good as before."; return; }
+  NEW = null; const moved = r.moved ?? r.changed, ms = r.seconds * 1000, cm = moved * CM2, miss = m && r.missed || [], t = Math.abs(r.torn);
+  $("time").textContent = ms < 1 ? "under 1 ms" : ms < 1000 ? ms.toFixed(0) + " ms" : (ms / 1000).toFixed(1) + " s";
+  const kept = !m || !r.steps ? "" : !miss.length ? (r.changed ? " The mark is kept." : "") : r.steps > 12 ? ` <b>Not kept</b> at ${miss.length} of ${r.steps} steps between its points.` : ` <b>Not kept:</b> from the ${TH(miss[0][0] + 1)} to the ${TH(miss[0][1] + 1)} point you said ${miss[0][2]}, the numbers still say ${miss[0][3]}. Another mark, or the scan all around, holds them.`;
+  const dots = t < 1 ? "" : ` White dots: about ${N(t)} ${r.torn < 0 ? "fewer" : "<b>more</b>"}${!m || r.torn < 0 ? "." : m.all_round ? `, most of them at the heights where the winding comes in or goes out (${key("N", "Next doubtful place")} shows one). The sheets outside are the same as before and have other numbers. So what decides is the count, at several sides, and not the strip.` : r.torn > 100 ? `: a sheet is torn elsewhere now, so this mark is wrong more often than right. ${key("N", "Next doubtful place")} goes to where. ${TOUCH || NARROW.matches ? "“Undo” takes it back." : "Hold <b>B</b> to see what it was before, or take it back with <b>Z</b>."}` : "."}`;
+  $("what").innerHTML = first + (r.changed ? `<b>${N(moved)} pieces of sheet</b> have another number now, about ${cm < 1 ? cm.toFixed(1) : N(cm)} cm²${r.planes ? `, between ${(r.planes[0] * A.unit / 1e4).toFixed(1)} and ${(r.planes[1] * A.unit / 1e4).toFixed(1)} cm of height` : ""}. Again the exact minimum for all ${N(A.pieces)}.` : miss.length ? "No number has changed." : m ? "No number had to change: they agree with the mark." : "No number has changed.")
+    + kept + (r.changed ? dots : "") + (r.not_along > 0.3 * r.along ? " <b>Not all of this cross-section went along:</b> the scan speaks against it. Count at another place, too." : "") + (m && last ? " Does this count hold all the way round the core? Then press <b>O</b>." : "");
+  if (NARROW.matches) { told = { text: `<b>${$("time").textContent}</b> ${r.changed ? `${N(moved)} pieces of sheet have another number now, about ${cm < 1 ? cm.toFixed(1) : N(cm)} cm².${t < 1 ? "" : ` White dots: ${N(t)} ${r.torn < 0 ? "fewer" : "more"}.`}` : "No number had to change."}`, until: performance.now() + 8000 }; clearTimeout(tell.t); tell.t = setTimeout(say, 8100); }
+}
+async function load() {
+  marks = await S.marks();
+  const l = $("marks"); l.textContent = "";
+  marks.forEach((m, i) => {
+    if (!m) return;
+    const li = document.createElement("li"), a = document.createElement("a"), b = document.createElement("button"), p = m.points;
+    a.innerHTML = `${(m.name || "").startsWith("as ") ? `one sheet, ${m.name}` : m.parts ? `${m.name}, all the way round` : `${p.length} ${m.numbers ? "sheets" : "places, one sheet"}${m.all_round ? ", all the way round" : ""}`} <small>plane ${N(p[p.length >> 1][0])}</small>`;
+    a.onclick = () => { view.x = p.reduce((s, q) => s + q[2], 0) / p.length; view.y = p.reduce((s, q) => s + q[1], 0) / p.length; view.s = Math.max(view.s, 1.5); go(p[0][0]); };
+    b.textContent = "Remove"; b.onclick = () => undo(i); li.append(a, b); l.prepend(li);
+  });
+  const n = marks.filter(Boolean).length;
+  $("mh").textContent = n ? `Marks: ${n}` : "No marks yet"; $("undo").disabled = !done.length; $("was").disabled = !done.length && !undone.length;
+}
+function say() {
+  $("set").disabled = points.length < 2; $("round").hidden = !miscount() && !(last && !points.length);
+  document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+  $("place").hidden = !(offer && offer.e.places && offer.e.places.length > 1); $("undo").disabled = !done.length; $("was").disabled = !done.length && !undone.length;
+  if (offer && (!points.length || offer.e.places)) $("hint").innerHTML = typeof offer.text === "function" ? offer.text() : offer.text;
+  else if (note && !points.length) $("hint").innerHTML = note;
+  else if (guide && !points.length && !marks.some(Boolean)) $("hint").innerHTML = guide;
+  else if (told && !points.length && performance.now() < told.until) $("hint").innerHTML = told.text;  // the answer, where the panel is not beside the scan
+  else $("hint").textContent = points.length ? (mode === "across" ? miscount() ? "Your count and the numbers (red) differ. Enter puts them right here. O: your count holds all the way round the core, and everything outside moves along." : "Click on the next sheet outward. Yellow: the number by your count, red: what the sheet has now. + and − change the count, Backspace takes a point back." : "Click on more places of the same sheet. Backspace takes the last one back.")
+    : (mode === "across" ? "Click on one sheet after the other, from the core outward." : "Click on several places that lie on one sheet.") + (TOUCH ? "" : " Drag to move, wheel to zoom, Shift + wheel to change the plane.");
+  draw();
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let note = null;  // what is doubtful at the place that N has found
+let torn = [], tear = -1;  // where the last answer has torn sheets, if it has torn more than it has mended: N goes there first
+function doubtful(p) {  // the white dots there: pieces of which two windings look like one sheet?
+  const many = new Map(); for (let i = 0; i < B.length; i += 2) if (Math.abs(B[i] - p[2]) < 60 && Math.abs(B[i + 1] - p[1]) < 60) {
+    const near = []; for (let j = 0; j < P.n; j++) { const dx = B[i] - P.f[4 * j], dy = B[i + 1] - P.f[4 * j + 1]; if (Math.abs(dx) < 26 && Math.abs(dy) < 26) { const a = P.f[4 * j + 2], b = P.f[4 * j + 3], l = Math.hypot(a, b) || 1; near.push([Math.abs(dx * b - dy * a) / l + Math.max(0, Math.abs(dx * a + dy * b) / l - l), K[j]]); } }
+    near.sort((a, b) => a[0] - b[0]); const one = near[0], two = one && near.find(q => q[1] !== one[1]); if (two && two[0] < 6) { const v = [one[1], two[1]].sort((a, b) => a - b).join(" and of "); many.set(v, (many.get(v) || 0) + 1 / (100 + (B[i] - p[2]) ** 2 + (B[i + 1] - p[1]) ** 2)); }  // the dots next to it count most
+  }
+  const most = [...many].sort((a, b) => b[1] - a[1])[0]; return most ? most[0] : null;
+}
+const label = () => { const d = torn.length && tear < torn.length - 1; $("next").firstChild.textContent = d ? `Where it has torn a sheet (${tear + 2} of ${torn.length})` : at < 0 ? "Next doubtful place" : `Next doubtful place (${at + 1} of ${doubts.length})`; };
+async function next() {
+  if (!doubts || busy) return;
+  leave(); clean(); busy = true; guide = null; say(); const here = tear < torn.length - 1;  // first what the last answer has torn
+  for (let tries = 0; tries < (here ? 1 : doubts.length); tries++) {
+    const d = here ? torn[++tear] : doubts[at = (at + 1) % doubts.length]; ring = d; view = { x: d[2], y: d[1], s: Math.max(view.s, 3) };
+    go(d[0]); while (!B) await wait(40);
+    let still = false; for (let i = 0; i < B.length && !still; i += 2) still = Math.abs(B[i] - d[2]) < 60 && Math.abs(B[i + 1] - d[1]) < 60;
+    if (still) break;  // else a mark has settled this place already
+  }
+  busy = false; label();
+  const two = ring && B ? doubtful(ring) : null, q = two ? `Pieces of winding ${two} look like one sheet here (white dots). Are they? Then ${key("Q", "follow a sheet")}, a click on either, and ${key("Enter", "Set the mark")}.` : "Around the ring neighbouring pieces have different numbers (white dots).";
+  note = here ? `<b>Torn by the last answer, place ${tear + 1} of ${torn.length}.</b> ${q}${TOUCH ? "" : " Hold <b>B</b> to see it as it was."} If this was right before, take the last mark back (${key("Z", "Undo")}).` : `<b>Doubtful place ${at + 1} of ${doubts.length}.</b> ${q} The keys below show how others have it.`; say();
+  if (document.body.classList.contains("flat")) { const i = nearest(ring[2], ring[1], 40); if (i !== null) lay([z, P.f[4 * i + 1], P.f[4 * i]]); }  // the sheet there, if one is laid flat
+}
+const key = (k, button) => TOUCH || NARROW.matches ? `“${button}”` : `<b>${k}</b>`;
+function leave() {  // a suggestion that nobody has answered
+  note = null;
+  if (offer && offer.e.places) { points = []; numbers = []; document.body.classList.remove("ask"); } offer = null; if (SHOW !== null) look(null);
+}
+async function visit(q) {  // a place that the address of the page names: #plane,x,y
+  view = { x: q[1], y: q[2], s: 3 }; ring = [q[0], q[2], q[1]]; go(q[0]); while (!P || !K || !B) await wait(40);
+  const i = nearest(q[1], q[2], 40); if (i !== null && S.flat) lay([z, P.f[4 * i + 1], P.f[4 * i]]);
+}
+let guide = A.start && WHO.length ? `This sheet has holes. ${TOUCH ? `Below you can see it as ${WHO[0]} has it, and take the framed part over.` : `<b>2</b> shows it as ${WHO[0]} has it, <b>T</b> takes the framed part over, <b>S</b> saves the sheet for VC3D, <b>N</b> goes to the next doubtful place${(A.ideas || []).length ? ", <b>P</b> to one where another unrolling may help" : ""}.`}` : null;  // a page that begins at a place
+let ideas = [], idea = -1, offer = null;  // corrections that the program has found by itself (tl_live.py --suggest). state: "taken", or "settled" by another mark
+function chips() {  // all suggestions with their numbers
+  const l = $("list"), open = ideas.filter(e => !e.state).length; l.textContent = "";
+  $("idea").firstChild.textContent = open ? `Next suggestion (${open} of ${ideas.length} open)` : "No open suggestions"; $("idea").disabled = !open;
+  if (ideas.length > 1) ideas.forEach((e, i) => { const b = document.createElement("button"); b.textContent = i + 1; b.title = (e.places ? "A question about the count" : `A sheet as ${WHO[e.by]} has it`) + ({ taken: ": taken", no: ": you said no", hurts: ": it would tear a sheet elsewhere now", settled: ": another mark has settled it" }[e.state] || ""); b.className = (e.state === "hurts" ? "settled" : e.state || "") + (offer && offer.e === e ? " now" : ""); b.onclick = () => { if (!busy) offered(i); }; l.append(b); });
+}
+async function propose(step = 1) {  // the next one that is open, or with Shift the one before
+  if (!ideas.length || busy) return;
+  for (let tries = 0, i = idea; tries < ideas.length; tries++) {
+    i = i < 0 && step < 0 ? ideas.length - 1 : (i + step + ideas.length) % ideas.length;
+    if (step > 0 && ideas[i].state) continue;
+    if (await offered(i, step > 0) !== "settled") return;  // what an earlier mark has settled is passed over
+  }
+}
+async function offered(i, pass = false) {  // shows the sheet as it is, then as the other unrolling has it; T takes it, X says no
+  leave(); drop(); clean(); idea = i; const e = ideas[i], who_ = WHO[e.by], pc = v => Math.round(100 * v), next = ` ${key("P", "Next suggestion")} goes on.`;
+  const title = () => `<b>Suggestion ${i + 1} of ${ideas.length}${e.state === "taken" ? ", taken" : ""}.</b> `;
+  if (e.places) return question(e, 0, pass);
+  ring = e.place; view = { x: e.place[2], y: e.place[1], s: Math.max(view.s, 3) }; go(e.place[0]);
+  offer = { text: () => title() + "The sheet as the numbers are now ...", e }; chips(); say(); while (!P || !K || !B) await wait(40);
+  const gone = () => offer === null || offer.e !== e; await lay(e.place); if (gone()) return;
+  if (!e.state && WHOLE.length && (WHOLE[e.by + 1] ?? 0) < (WHOLE[0] ?? 0) + 0.04) { e.state = "settled"; chips(); if (pass) return "settled"; }
+  if (e.state) { offer.text = () => title() + (e.state === "taken" ? "This is the sheet now. Remove, in the list, takes a mark away." : e.state === "no" ? "You said no to it." : e.state === "hurts" ? "To take this over would tear a sheet elsewhere now." : `Another mark has settled this: ${who_} does not have more of this sheet any more.`) + next; return say(); }
+  await wait(700); if (gone()) return; await lay(e.place, e.by); if (gone()) return;
+  if (hurts(await FL.trial)) { e.state = "hurts"; chips(); if (gone()) return; if (pass) return "settled"; }
+  if (gone()) return; offer.text = () => title() + `${who_} has more of this sheet${WHOLE.length ? `: ${pc(WHOLE[e.by + 1] ?? 0)} instead of ${pc(WHOLE[0] ?? 0)} %` : ""}. Do fibres and letters run on? Do the colours in the section${BY === null ? ", now ours," : `, now those of ${WHO[BY]},`} follow the sheets? (${key(1, "TurnLinks")} shows ours, ${key(e.by + 2, who_)} theirs.) ${key("T", "Take the framed part")} takes what has a yellow edge, ${key("X", "No")} says no,${next}`; say();
+}
+async function question(e, k, pass = false) {  // other unrollings count otherwise all the way round: the two sheets at one of some places, as a mark that is not set
+  const w = e.places[k], { points: [a, b], has } = w, many = e.places.length, wide = Math.hypot(a[1] - b[1], a[2] - b[2]), cm = v => (v * A.unit / 1e4).toFixed(1), all = l => l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l.at(-1) : l[0];
+  const here = e.names.filter(n => (w.counts || {})[n] === has + e.more), names = here.length ? here : e.names, step = Math.abs(e.more), word = `${["no", "one", "two", "three", "four"][step] || step} ${e.more > 0 ? "more" : "fewer"}`, first = WHO.indexOf(names[0]);
+  drop(); mode = "across"; ring = null; FL = FO = FW = null; SHOW = null; O = null; badge(); document.body.classList.remove("flat"); document.body.classList.add("ask");
+  offer = { e, k, text: "" }; go(a[0]); while (!P || !K || !B) await wait(40); if (!offer || offer.e !== e) return;
+  const n = found(a) ?? 1, now = (found(b) ?? n + has) - n; if (!e.state && now !== has) { e.state = "settled"; chips(); if (pass) { leave(); return "settled"; } }
+  points = [a, b]; numbers = [n, n + has + e.more];
+  if (!e.state) { const o = await S.others(z, first); if (!offer || offer.e !== e || !P || !K || o.length !== P.n) return; offer.at = where(o, a, b, e.more); }
+  offer.text = `<b>Suggestion ${ideas.indexOf(e) + 1} of ${ideas.length}, a question.</b> How many windings lie between these two sheets? Our numbers say ${now}, those of ${all(names)} ${has + e.more}. So it is all the way round, from ${cm(e.planes[0])} to ${cm(e.planes[1])} cm of height.${offer.at ? ` Where the line is red, ${names.length > 1 ? "they have" : "it has"} ${word}: ${e.more > 0 ? "is there one sheet, or are there two?" : "are there two sheets, or is it one?"}` : ""} `
+    + (e.state ? `<b>${e.state === "no" ? "You said no to it" : "It is answered already</b>, or another mark has settled it<b>"}.</b>` : `${key(1, "TurnLinks")} shows our numbers, ${key(first + 2, names[0])} those of ${names[0]}${many > 1 ? `, ${key("R", "Count at another side")} another side of the core (${k + 1} of ${many})` : ""}. ${key("O", "It holds all the way round")} takes the other count${e.changed ? `, and ${N(e.changed)} pieces of sheet move` : ""}. ${key("X", "No")} says no,`) + ` ${key("P", "Next suggestion")} goes on.`;
+  chips(); who(); say();
+  await wait(60); const high = C.clientHeight - $("hint").offsetHeight - 30, s = Math.min(12, 0.5 * Math.min(C.clientWidth, high) / Math.max(20, wide));  // both above the text
+  view = { x: (a[2] + b[2]) / 2, y: (a[1] + b[1]) / 2 + (C.clientHeight - high) / 2 / s, s }; draw();
+}
+function no() { if (!offer || busy) return; if (offer.e.state !== "taken") offer.e.state = "no"; chips(); ideas.some(e => !e.state) ? propose() : (leave(), drop()); }  // this suggestion is wrong
+async function show(e) {  // sets a mark by itself, point after point
+  if (e.take !== undefined) {  // or takes a sheet over from another unrolling
+    drop(); ring = null; const q = e.points[0]; view = { x: q[2], y: q[1], s: 2 }; go(q[0]); while (!P || !K || !B) await wait(50);
+    await lay(q); await wait(2200); await lay(q, e.take); await wait(2600); return takeOver();
+  }
+  drop(); ring = null; mode = e.numbers ? "across" : "same"; const p = e.points, m = [0, 1, 2].map(i => p.reduce((s, q) => s + q[i], 0) / p.length), flat = S.flat && e.at !== undefined;
+  if (flat) { if (FL) FL = FO = null; document.body.classList.add("flat"); }  // first the sheet as it is
+  const wide = Math.max(...p.map(q => Math.hypot(q[1] - m[1], q[2] - m[2]))); view = { x: m[2], y: m[1], s: Math.min(5, Math.max(0.5, 0.36 * Math.min(C.clientWidth, C.clientHeight) / wide)) };
+  go(m[0]); say(); while (!P || !K || !B) await wait(50); await wait(flat ? 200 : 900);
+  if (flat) { const i = nearest(p[e.at][2], p[e.at][1], 40); if (i !== null) { await lay([z, P.f[4 * i + 1], P.f[4 * i]]); await wait(1800); } }
+  for (const q of p) { click(q[2], q[1]); if (e.numbers && numbers.length > 1) { const j = numbers.length - 1; numbers[j] = numbers[0] + e.numbers[j] - e.numbers[0]; } draw(); await wait(e.numbers ? 260 : 45); }
+  await wait(1100); await set();
+}
+
+// ---- hands
+let hand = null;
+const fingers = new Map(), pinch = () => { const [a, b] = [...fingers.values()]; return { clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) }; };
+function zoom(e, s) {  // the place under the mouse stays where it is
+  const [x, y] = back(e); s = Math.min(16, Math.max(0.08, s));
+  view.x = x - (x - view.x) * view.s / s; view.y = y - (y - view.y) * view.s / s; view.s = s; draw();
+}
+C.addEventListener("pointerdown", e => { C.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); hand = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false, button: e.button }; });
+C.addEventListener("pointermove", e => {
+  mouse = e;
+  if (fingers.size === 2 && fingers.has(e.pointerId)) {
+    const a = pinch(); fingers.set(e.pointerId, e); const b = pinch(); view.x -= (b.clientX - a.clientX) / view.s; view.y -= (b.clientY - a.clientY) / view.s;
+    hand = null; return zoom(b, view.s * b.d / Math.max(1, a.d));
+  }
+  if (hand) {
+    const dx = e.clientX - hand.x, dy = e.clientY - hand.y;
+    if (Math.hypot(dx, dy) > 4) hand.moved = true;
+    if (hand.moved) { view.x = hand.vx - dx / view.s; view.y = hand.vy - dy / view.s; draw(); }
+    return;
+  }
+  const [x, y] = back(e), i = nearest(x, y, Math.max(2.5, 7 / view.s)), t = $("tip");
+  if (i !== over) { over = i; draw(); }
+  t.style.display = i === null ? "none" : "block";
+  if (i !== null) { const r = C.getBoundingClientRect(); t.textContent = shown()[i] === NONE ? `no surface of ${WHO[SHOW]}` : "winding " + shown()[i]; t.style.left = Math.min(e.clientX - r.left + 14, r.width - 110) + "px"; t.style.top = e.clientY - r.top + 14 + "px"; }
+});
+C.addEventListener("pointerup", e => { const h = hand; hand = null; fingers.delete(e.pointerId); if (h && !h.moved && h.button === 0) click(...back(e)); });
+C.addEventListener("pointercancel", e => { hand = null; fingers.delete(e.pointerId); });
+C.addEventListener("pointerleave", () => { if (over !== null) { over = null; draw(); } $("tip").style.display = "none"; });
+C.addEventListener("contextmenu", e => e.preventDefault());
+C.addEventListener("wheel", e => {
+  e.preventDefault();
+  const d = e.deltaY || e.deltaX;
+  if (e.shiftKey) return go(z + (d > 0 ? STEP : -STEP));
+  zoom(e, view.s * Math.exp(-d * 0.0015));
+}, { passive: false });
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.key.startsWith("Arrow")) return;
+  const k = e.key, l = k.toLowerCase();
+  if (k === " ") { hidden = true; draw(); }
+  else if (l === "b") { if (!e.repeat && !$("was").disabled) before(true); }
+  else if (k === "Enter") set();
+  else if (l === "o") set(true);
+  else if (k === "Escape") { leave(); drop(); }
+  else if (k === "Backspace") { points.pop(); numbers.pop(); say(); }
+  else if (l === "z") { if (e.repeat) return; busy && S.quit ? S.quit() : e.shiftKey ? redo() : undo(); }
+  else if (l === "n") next();
+  else if (l === "p") propose(e.shiftKey ? -1 : 1);
+  else if (l === "r" && offer && offer.e.places) question(offer.e, (offer.k + 1) % offer.e.places.length);
+  else if (l === "t") takeOver();
+  else if (l === "x") no();
+  else if (l === "s") saveSurface();
+  else if (/^[1-9]$/.test(k) && WHO.length && +k <= WHO.length + 1 && offer && offer.e.places) look(+k > 1 ? +k - 2 : null, offer.e.places[offer.k].points[0]).then(who);
+  else if (/^[1-9]$/.test(k) && FL && layAt && WHO.length && +k <= WHO.length + 1) lay(layAt, +k > 1 ? +k - 2 : null);
+  else if (l === "u" && S.flat && over !== null) { leave(); lay([z, P.f[4 * over + 1], P.f[4 * over]]); }
+  else if (l === "e" || l === "q") { mode = l === "e" ? "across" : "same"; guide = null; drop(); }
+  else if ((k === "+" || k === "=" || k === "-" || k === "−") && numbers.length) { numbers[numbers.length - 1] += k === "-" || k === "−" ? -1 : 1; say(); }
+  else if (k === "ArrowUp") go(z + STEP);
+  else if (k === "ArrowDown") go(z - STEP);
+  else if (k === "PageUp") go(z + 48);
+  else if (k === "PageDown") go(z - 48);
+  else return;
+  e.preventDefault();
+});
+addEventListener("keyup", e => { if (e.key === " ") { hidden = false; draw(); } else if (e.key.toLowerCase() === "b" && held) before(false); });
+addEventListener("blur", () => { if (held) before(false); });
+$("was").onpointerdown = () => before(true); $("was").onpointerup = $("was").onpointerleave = () => { if (held) before(false); };
+document.querySelectorAll("#modes button").forEach(b => b.onclick = () => { mode = b.dataset.mode; guide = null; drop(); });
+$("lay").onclick = () => { flatAsk = true; $("hint").textContent = "Click on the sheet that you want to see laid flat."; };
+$("fx").onclick = () => { FL = FO = FW = null; if (SHOW !== null) look(null); document.body.classList.remove("flat"); draw(); };
+if (!S.flat) $("lay").style.display = "none";
+$("ft").onclick = takeOver; $("fn").onclick = no; $("fv").onclick = saveSurface; if (!S.surface) $("fv").style.display = "none"; [...$("tools").children].forEach(b => { b.addEventListener("pointerup", () => b.blur()); });
+$("set").onclick = () => set(); $("round").onclick = () => set(true); $("place").onclick = () => question(offer.e, (offer.k + 1) % offer.e.places.length); $("undo").onclick = () => undo(); $("next").onclick = next; $("idea").onclick = () => propose();
+$("sheets").onchange = $("names").onchange = $("breaks").onchange = $("twins").onchange = draw;
+$("z").min = A.z0; $("z").max = A.z1; $("z").oninput = e => go(+e.target.value);
+$("finish").onclick = async () => {
+  const r = await S.finish(); document.querySelectorAll("button, input").forEach(b => b.disabled = true);
+  $("time").textContent = "Finished"; $("what").textContent = `${r.saved} marks are in live/marks.json. The program writes the numbers now, then the surfaces. This page can be closed.`;
+};
+if (!S.finish) $("finish").style.display = "none";
+if (S.save) {  // the page without a server, for work
+  $("files").hidden = false; $("open").onclick = () => $("file").click();
+  $("save").onclick = () => { const n = S.save(); $("time").textContent = "Saved"; $("what").textContent = `${n} mark${n === 1 ? "" : "s"}, in your downloads. This browser keeps them as well.`; };
+  $("send").hidden = !S.send; $("send").onclick = async () => {
+    const r = await S.send(); $("time").textContent = r.n ? "Send marks" : "No marks yet";
+    $("what").textContent = !r.n ? "" : r.paste ? "A form on GitHub is open, and your marks are in the clipboard. Paste them there with Ctrl+V." : "A form on GitHub is open, with your marks in it. Nothing is sent before you press the button there.";
+  };
+  $("file").onchange = async e => { for (const f of e.target.files) { try { taken(await patient(S.open(await f.text()))); } catch (q) { $("time").textContent = "Not read"; $("what").textContent = `${f.name}: ${q.message}`; } } e.target.value = ""; };
+}
+async function taken(r) { core(r); $("time").textContent = `${r.set || "No"} mark${r.set === 1 ? "" : "s"}`; $("what").textContent = `${r.set ? "Taken in, and all numbers have followed." : r.not ? "" : "There are none in this file."}${r.not ? ` ${r.not}${r.set ? " more" : ""} lie on no sheet here.` : ""}`; if (!r.set) return; done = []; undone = []; await load(); colours(true); if (FL) flatWait(true); }
+new ResizeObserver(draw).observe($("stage"));
+if (A.examples && A.examples.length) {
+  $("shows").style.display = "";
+  for (const e of A.examples) {
+    const b = document.createElement("button"), take = e.take !== undefined; b.onclick = () => show(e); if (take) b.style.width = "100%";
+    b.textContent = take ? `Watch how a sheet is taken over from ${WHO[e.take]}` : e.numbers ? `${e.points.length} sheets counted` : `one sheet, ${e.points.length} places`; $(take ? "takes" : "examples").append(b);
+  }
+}
+
+// ---- begin
+(async () => {
+  if (A.about) { $("about").innerHTML = A.about; $("about").hidden = false; }
+  $("scroll").textContent = A.scroll; $("time").textContent = "Ready";
+  $("what").innerHTML = `<b>${N(A.pieces)} pieces of sheet</b> are numbered. Where the colours are wrong, set a mark: all numbers follow at once.`;
+  const box = $("stage"); view.s = Math.min(box.clientWidth / A.size[2], box.clientHeight / A.size[1]) * 1.25;
+  const c = A.core.reduce((a, b) => Math.abs(b[0] - z) < Math.abs(a[0] - z) ? b : a); view.x = c[1]; view.y = c[2];
+  const place = () => { const q = location.hash.slice(1).split(",").map(Number); return q.length === 3 && q.every(Number.isFinite) ? q : null; }; say(); load();
+  addEventListener("hashchange", () => { if (place() && !busy) { leave(); guide = null; say(); visit(place()); } });
+  if (place()) visit(place()); else if (A.start) visit([A.start[0], A.start[2], A.start[1]]); else go(z);
+  if (S.restore) { const r = await S.restore(); if (r && r.set) taken(r); }
+  while (!doubts) { doubts = await S.doubts(); if (!doubts) await new Promise(r => setTimeout(r, 1000)); }
+  $("next").disabled = !doubts.length;
+  ideas = WHO.length && S.suggestions ? await S.suggestions() || [] : [];
+  if (ideas.length) { $("ideas").hidden = false; chips(); }
+})();
+</script>
+</body>
+</html>
