@@ -1,0 +1,69 @@
+# TurnLinks: the data
+
+For every scroll: every winding of the papyrus as a closed surface, the winding numbers behind it, and inputs for the team's spiral fit. All of it was made by [TurnLinks](https://github.com/marttibot/turnlinks) from
+the public surface predictions and the CT, without annotation; only `PHercParis4_best` and the solved Scroll 1 also know the marks of people and four other unrollings. These are automatic results with mistakes ([RESULTS.md](https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md) says how many), and a closed surface also goes on where no sheet was detected: look at `support.tif`.
+
+| Scroll | Files | Part of the scroll | Height | Closed windings | Surface | On a detected sheet |
+|---|---|---|---|---|---|---|
+| PHercParis4 | `PHercParis4_windings_*.zip` (180 MB, 2 parts)<br>`PHercParis4_numbers_*.zip` (127 MB, 2 parts)<br>`PHercParis4_spiral_fit_*.zip` (188 MB, 3 parts) | Scroll 1, planes 1536 to 9120 of the 19.2 µm level, without any mark | 145 mm | 138 | 19,146 cm² | 70 % |
+| PHercParis4_best | `PHercParis4_best_windings_*.zip` (177 MB, 2 parts)<br>`PHercParis4_best_numbers_*.zip` (111 MB, 2 parts)<br>`PHercParis4_best_spiral_fit_*.zip` (185 MB, 3 parts) | the same planes, solved with four other unrollings as witnesses and all marks of the team: the most right one that we have | 145 mm | 135 | 18,816 cm² | 71 % |
+| PHerc0139 | `PHerc0139_windings_*.zip` (130 MB, 2 parts)<br>`PHerc0139_numbers.zip` (89 MB)<br>`PHerc0139_spiral_fit_*.zip` (138 MB, 2 parts) | whole height | 177 mm | 130 | 13,628 cm² | 75 % |
+| PHerc0332 | `PHerc0332_windings.zip` (57 MB)<br>`PHerc0332_numbers.zip` (12 MB)<br>`PHerc0332_spiral_fit.zip` (23 MB) | whole height | 74 mm | 75 | 1,783 cm² | 81 % |
+| PHerc1447 | `PHerc1447_windings.zip` (88 MB)<br>`PHerc1447_numbers.zip` (86 MB)<br>`PHerc1447_spiral_fit_*.zip` (144 MB, 2 parts) | whole height without the two ends | 146 mm | 108 | 10,319 cm² | 79 % |
+
+The parts of a scroll belong into one folder: unpack them all in the same place. `windings` are the surfaces, `numbers` the numbered pieces of sheet and tables, `spiral_fit` the inputs for the fit.
+
+## A solved scroll in the browser
+
+[The whole of PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/), 1.4 million pieces of sheet, with the solver in the page: set marks, lay any sheet flat, save it for VC3D ([five minutes with it](https://github.com/marttibot/turnlinks/blob/main/docs/WALKTHROUGH.md)). A second page holds [22 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) with the writing and six other unrollings. The files of these pages lie in the branch `gh-pages` of the data repository: the solved problem (`graph.bin`, `pieces.bin`), what other unrollings say to it (`said.bin`), and pictures of the scan. Any web server can hand them out.
+
+## Solved scrolls
+
+| Scroll | Files | Pieces of sheet | Solved with | Memory of `live` | Ready after | To look at beside it |
+|---|---|---|---|---|---|---|
+| PHerc0332 | `PHerc0332_solved_1.zip` to `_3.zip`, 283 MB | 1.4 million | the scan alone | 0.7 GB | 6.0 s | sheetwalk, scrollturns |
+| PHercParis4 | `PHercParis4_solved_1.zip` to `_16.zip`, 1,343 MB | 13.3 million | four witnesses and all marks of the team | 4.5 GB | 168 s | sheetwalk, VOLUTA, turncount, scrollturns, the team's fit (September 2026) and its segments (July 2026) |
+
+These are whole runs with their solved state, for [TurnLinks](https://github.com/marttibot/turnlinks/blob/main/docs/USAGE.md#hand-a-numbered-scroll-on-pack-and-unpack): `turnlinks.py unpack FOLDER *_solved_*.zip`, then `turnlinks.py live FOLDER`, and the next doubtful place is one key away. The numbers that other unrollings give to the same pieces of sheet are in it, so the page can show them: [sheetwalk](https://github.com/musicowololo-source/sheetwalk), [VOLUTA](https://github.com/AndreasHad04/voluta-paris4), [turncount](https://github.com/YKZidan/turncount), [scrollturns](https://github.com/NikhilGogu/scrollturns), and the unrollings of the Vesuvius Challenge in its [open data](https://registry.opendata.aws/vesuvius-challenge-herculaneum-scrolls/) (CC BY-NC 4.0, all of them).
+
+## What is in a folder
+
+```
+PHerc0332/
+  windings/w-012/      one winding: x.tif y.tif z.tif meta.json support.tif trust.tif
+  field.npz            the smooth field behind them: the winding, with its fraction, of any place in the scroll
+                       (only PHerc0332; for the others it is too large for this page, a run writes it)
+  surfaces.json        area of every winding, and what it rests on
+  solve.json           size and cost of the numbering
+  patch_turns.csv      the winding of every ATLAS-15k and ATLAS-30K patch of this scroll (not PHercParis4, PHerc0139)
+  sheetlets.npz        every numbered piece of sheet: position, normal, winding, confidence (a large scroll in several files, from low to high planes)
+  spiral_fit/          inputs for the spiral fit of the Vesuvius Challenge team: input manifest with the turning sense and
+                       the number of windings, dense winding rays (format winding_inference_crossings), patches from the
+                       sure places of the windings, the outer shell, relative windings for VC3D, umbilicus, run_fit.sh
+PHercParis4/           the same, and
+  verified_patch_turns.csv  the winding of each of the team's 22,563 verified patches, in the numbers of the team
+  left_out.csv         detected sheets that the published results of July and September 2026 leave out
+```
+
+- **tifxyz**: ordinary Vesuvius Challenge surfaces, they open in VC3D. Values are level-0 voxels of the scan named in `meta.json`; -1 means no surface. One step of the grid is `1 / scale` voxels.
+- **New scans.** The surfaces of PHerc1447 lie on the volume `20250521151220` (8.64 µm). On 23 December 2026 the team published new reconstructions of 19 scans, this one among them, in which the papyrus sits up to 73 slices lower. [HARMOS](https://github.com/AndreasHad04/vctomo-align), [scroll-relink](https://github.com/milosontheGIT/scroll-relink) and [carryover](https://github.com/vidigoat/carryover) move tifxyz folders between the two. Our other three scrolls are numbered on scans at 2.4 µm, which are not among the 19.
+- **support.tif** says what a vertex rests on: 2 a detected sheet with this number, 3 a detected sheet with another number (the sheets all around it overrule it), 1 no detected sheet, the surface follows its neighbours, 0 nothing.
+- **trust.tif** says how likely it is, in percent, that the winding has kept to its sheet there. It is an estimate; [SURFACES.md](https://github.com/marttibot/turnlinks/blob/main/docs/SURFACES.md) shows how good it is on Scroll 1. For strict work use only `support == 2` and `trust >= 90`.
+- **Winding numbers** grow outward by one per winding. Zero has no meaning, and numbers of two scrolls are not aligned. The step from one winding to the next lies on a fixed half-plane from the core (`numbering` in `meta.json`).
+- **spiral_fit**: put your own `volume_uuid` into `spiral-inputs.json` and into `run_fit.sh`. How right the rays are is shown on marks of people in the [results](https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md#3-rays-for-the-spiral-fit-next-to-two-neural-winding-models).
+- `normal_outward_sign`: `sign * cross(dP/dcolumn, dP/drow)` in (x, y, z) points away from the core. The written side faces the core.
+
+```python
+import tifffile, numpy as np       # and pip install imagecodecs
+folder = "PHerc0332/windings/w-012/"
+x, y, z = (tifffile.imread(folder + c + ".tif") for c in "xyz")
+found = tifffile.imread(folder + "support.tif") == 2
+points = np.stack([z, y, x], -1)[found]          # level-0 voxels of the CT, ready to sample
+```
+
+## Licence and sources
+
+**Scroll 1 (PHercParis4) has an extra condition:** until 25 June 2027 the [publication notice](https://scrollprize.org/data_browser/PHercParis4) reserves scholarly publication of its text (transcriptions, translations, interpretations,
+formal analyses) for the teams named by the Vesuvius Challenge and the Institut de France. These surfaces are a technical experiment. Please keep to the notice when you use them.
+
+CC BY-NC 4.0. The surfaces are derived from CT scans and surface predictions of the [Vesuvius Challenge open data](https://registry.opendata.aws/vesuvius-challenge-herculaneum-scrolls/) (EduceLab, Vesuvius Challenge; CC BY-NC 4.0).
