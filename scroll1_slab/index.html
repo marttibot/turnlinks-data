@@ -3,7 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TurnLinks live</title>
+<title>Correct 22 mm of Scroll 1 in your browser</title>
+<link rel="canonical" href="https://marttibot.github.io/turnlinks-data/scroll1_slab/">
+<meta name="description" content="Set a mark where a winding number is wrong: all numbers follow at once, and fibres and writing run on across the sheet. Nothing to install.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TurnLinks">
+<meta property="og:title" content="Correct 22 mm of Scroll 1 in your browser">
+<meta property="og:description" content="Set a mark where a winding number is wrong: all numbers follow at once, and fibres and writing run on across the sheet. Nothing to install.">
+<meta property="og:url" content="https://marttibot.github.io/turnlinks-data/scroll1_slab/">
+<meta property="og:image" content="https://marttibot.github.io/turnlinks-data/scroll1_slab/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffd24a">
+<link rel="icon" href="data:,">
 <style>
   :root { --ground: #0e1012; --panel: #16191c; --line: #2a2f34; --ink: #e9ebed; --soft: #9aa3ab; --mark: #ffd24a; --bad: #ff5d5d; --good: #63d297; }
   * { box-sizing: border-box; }
@@ -491,10 +504,10 @@ S = {
     return Float32Array.from(out);
   },
   async mark(m) {  // parts: so many points belong to its first line, so many to the second ...: the same said at several heights
-    const ties = [], lines = [], along = [], t0 = performance.now(), tie = (a, b) => { if (a[0] !== b[0]) ties.push(X_.attach(a[0], b[0], b[1] - a[1], Math.min(65535, SURE * A.sc))); }; let lost = 0, first = 0;
+    const ties = [], lines = [], along = [], way = [], t0 = performance.now(), tie = (a, b) => { if (a[0] !== b[0]) ties.push(X_.attach(a[0], b[0], b[1] - a[1], Math.min(65535, SURE * A.sc))); }; let lost = 0, first = 0;
     const place = m.points.map(p => [...p]), sheet = (i, t) => numberOf()[i] - steps(t), steps_ = [];  // steps_: from one point to the next, their pieces and the numbers that these should have
     for (const many of m.parts || [m.points.length]) {
-      const groups = [], on = m.traced ? follow(place.slice(first, first + many)) : null; let last = null;  // for every point the pieces of its sheet around it, and the numbers that they should have
+      const groups = [], on = m.traced ? follow(place.slice(first, first + many)) : null; let last = null; if (on) way.push(...on);  // for every point the pieces of its sheet around it, and the numbers that they should have
       for (let j = first; j < first + many; j++) {
         const p = place[j], t = turn(p[2], p[1], p[0]), a = last === null ? t : last + near1(t - last); last = a;
         let i = on ? on[j - first] : under(p[0], p[1], p[2]); const node = m.nodes ? m.nodes[j] : -1;
@@ -516,7 +529,7 @@ S = {
     for (const w of wishes) along.push(...w); const r = await answer(ties, t0, along); if (r.gone) return r; if (r.changed && FLAT.place) strip();
     const k = numberOf(), wants = j => m.numbers ? m.numbers[j] : 0, missed = [];
     for (const [p, q, i, j] of steps_) { const off = k[q[0]] - q[1] - (k[p[0]] - p[1]); if (off) missed.push([i, j, wants(j) - wants(i), wants(j) - wants(i) + off]); }
-    kept.push({ points: place, numbers: m.numbers, name: m.name, all_round: Boolean(m.all_round), parts: m.parts || null, traced: Boolean(m.traced), ties: ties.concat(along), change: ties.length ? X_.last() : 0 }); return { ...r, mark: kept.length - 1, lost, steps: steps_.length, missed };
+    kept.push({ points: place, numbers: m.numbers, name: m.name, all_round: Boolean(m.all_round), parts: m.parts || null, traced: Boolean(m.traced), ties: ties.concat(along), change: ties.length ? X_.last() : 0 }); return { ...r, mark: kept.length - 1, lost, steps: steps_.length, missed, ...(m.traced ? { way } : {}) };  // way: the piece at every point of a fibre
   },
   async undo(k) {
     if (k === undefined) k = kept.findLastIndex(Boolean); if (k < 0 || !kept[k]) return null;
@@ -726,16 +739,39 @@ if (A.send) S.send = async () => {  // a form on GitHub with the marks in it; to
   const all = form(say("What was wrong there, if you like:") + marks), paste = all.length > 7000; if (paste) await navigator.clipboard.writeText(marks);
   window.open(paste ? form(say("What was wrong there, if you like:") + "(Click here and press Ctrl+V: the marks are in your clipboard.)\n") : all, "_blank", "noopener"); return { n, paste };
 };
-S.open = async text => {  // point collections of VC3D, also those of turnlinks.py live. Answers how many are set, and how many lie on no sheet
-  const c = JSON.parse(text), f = A.unit / (c.voxel_size_um || A.um), out = { set: 0, not: 0 }, marks = [];
-  if (c.type === "vc3d_fiber") {  // a fibre that was traced in VC3D stays on one sheet: a point every half millimetre, moved from its layer onto the detected surface
-    const line = c.line_points || [], step = line.slice(1).map((v, i) => Math.hypot(v[0] - line[i][0], v[1] - line[i][1], v[2] - line[i][2]) * A.unit / f / 1000), all = step.reduce((s, v) => s + v, 0), rise = line.slice(1).reduce((s, v, i) => s + Math.abs(v[2] - line[i][2]), 0) * A.unit / f / 1000, lift = rise > 0.7 * all ? 2.2 : 0.8, points = [];  // as LIFT in src/tl_marks.py
-    let way = Infinity; line.forEach((v, k) => {
-      if (k) way += step[k - 1]; if (way < 0.5) return; way = 0; const [z, y, x] = [2, 1, 0].map(i => (v[i] + 0.5) / f - 0.5), i = under(z, y, x, lift), o = coreAt(z), r = Math.max(1e-3, Math.hypot(y - o[1], x - o[0]));
-      points.push(i < 0 ? [z, y - lift * (y - o[1]) / r, x - lift * (x - o[0]) / r] : [z - lift * Q.nz[i] / 127, y - lift * Q.ny[i] / 127, x - lift * Q.nx[i] / 127]);
-    });
-    if (points.length > 1) marks.push({ points, numbers: null, name: c.filename || "fibre", all_round: false, parts: null, traced: true });
+const LIFT = [0.8, 2.2], fibreName = c => (c.filename || (c.uuid || "fibre") + ".json").split("/").pop(), voxelsOf = c => A.unit / (c.voxel_size_um || A.um / ((c.coordinates || {}).scale_factor || 1));  // voxels of its file in one of the run
+function fibreLine(c) {  // a fibre that was traced in VC3D: a point every half millimetre, moved from its layer onto the detected surface. As in src/tl_marks.py
+  const line = c.line_points || [], f = voxelsOf(c), mm = A.unit / f / 1000, step = line.slice(1).map((v, i) => Math.hypot(v[0] - line[i][0], v[1] - line[i][1], v[2] - line[i][2]) * mm), all = step.reduce((s, v) => s + v, 0);
+  const lift = LIFT[line.slice(1).reduce((s, v, i) => s + Math.abs(v[2] - line[i][2]), 0) * mm > 0.7 * all ? 1 : 0], points = []; let way = Infinity;
+  line.forEach((v, k) => {
+    if (k) way += step[k - 1]; if (way < 0.5) return; way = 0; const [z, y, x] = [2, 1, 0].map(i => (v[i] + 0.5) / f - 0.5), i = under(z, y, x, lift), o = coreAt(z), r = Math.max(1e-3, Math.hypot(y - o[1], x - o[0]));
+    points.push(i < 0 ? [z, y - lift * (y - o[1]) / r, x - lift * (x - o[0]) / r] : [z - lift * Q.nz[i] / 127, y - lift * Q.ny[i] / 127, x - lift * Q.nx[i] / 127]);
+  });
+  return points;
+}
+function fibreLinks(some) {  // where two of them meet: one winding, or two neighbours, then the fibre along the scroll lies further in. Those that VC3D has set by itself are left out. As links() in src/tl_marks.py
+  const there = new Map(some.map(c => [fibreName(c), c])), out = new Map(), way = c => (c.hv_classification || {}).manual_tag || (c.hv_classification || {}).automatic_tag || "";
+  for (const c of some) for (const [key, more] of [["branches", 0], ["adjacent_branches", 1]]) for (const q of c[key] || []) {
+    const name = (q.branch_file || "").split("/").pop(); if (!there.has(name) || q.auto) continue;
+    const f = voxelsOf(c), at = p => [2, 1, 0].map(i => (p[i] + 0.5) / f - 0.5), ends = [[fibreName(c), at(q.control_point_position)], [name, at(q.branch_control_point_position)]], along = e => way(there.get(e[0])) === "V";
+    if (more ? along(ends[1]) : ends[1][0] < ends[0][0]) ends.reverse(); if (more && !(along(ends[0]) && way(there.get(ends[1][0])) === "H")) continue;
+    out.set(JSON.stringify(ends.map(e => [e[0], e[1].map(v => Math.round(10 * v))])), { ends, more });
   }
+  return [...out.values()];
+}
+function meeting({ ends, more }, lines) {  // such a link as a mark: each end is tied to where the mark of the fibre runs, not to the nearest sheet. null: one of the two is on no sheet there
+  const points = [], nodes = [];
+  for (const [name, p] of ends) {
+    const { points: line, way } = lines.get(name), far = line.map(q => Math.hypot(...q.map((v, i) => v - p[i]))), j = far.indexOf(Math.min(...far));
+    const near = [j - 2, j - 1, j, j + 1, j + 2].filter(i => i >= 0 && i < line.length && way[i] >= 0).sort((a, b) => far[a] - far[b])[0]; if (near === undefined) return null;
+    points.push(line[near]); nodes.push(way[near]);
+  }
+  return { points, nodes, numbers: more ? [0, more] : null, name: ends.map(e => e[0]).join(" and "), all_round: false, parts: null };
+}
+S.open = async text => {  // point collections of VC3D, also those of turnlinks.py live, or traced fibres. Answers how many are set, and how many lie on no sheet
+  const c = JSON.parse(text), f = A.unit / (c.voxel_size_um || A.um), out = { set: 0, not: 0 }, marks = [], traced = { vc3d_fiber: [c], vc3d_fiber_collection: c.point_collections || [] }[c.type] || [], lines = new Map();
+  const set = async m => { const r = m && await S.mark(m); if (r && r.first !== undefined) out.first = r.first; r && !r.gone ? out.set++ : out.not++; if (r && r.way) lines.set(m.name, { points: m.points, way: r.way }); };
+  for (const q of traced) { const points = fibreLine(q); if (points.length > 1) marks.push({ points, numbers: null, name: fibreName(q), all_round: false, parts: null, traced: true }); }
   for (const q of Object.values(c.collections || {})) {
     const p = Object.entries(q.points || {}).sort((a, b) => a[0] - b[0]).map(e => e[1]); if (p.length < 2) continue;
     const w = p.map(v => v.wind_a), one = w.some(v => v === null || v === undefined) || new Set(w).size === 1;
@@ -743,7 +779,8 @@ S.open = async text => {  // point collections of VC3D, also those of turnlinks.
     if (whole && last && last.whole === whole) { last.points.push(...points); last.numbers = one || !last.numbers ? null : [...last.numbers, ...w]; last.parts.push(p.length); }  // the same count at several heights is one mark
     else marks.push({ whole, points, numbers: one ? null : w, name: whole || q.name || "", all_round: Boolean((q.metadata || {}).all_round) || /all round\s*$/i.test(q.name || ""), parts: whole ? [p.length] : null, traced: Boolean((q.metadata || {}).traced) });
   }
-  for (const m of marks) { const r = await S.mark(m); if (r && r.first !== undefined) out.first = r.first; r && !r.gone ? out.set++ : out.not++; }
+  for (const m of marks) await set(m);
+  for (const q of fibreLinks(traced.filter(q => lines.has(fibreName(q))))) await set(meeting(q, lines));
   return out;
 };
 S.restore = async () => { await loaded; let old = null; try { old = localStorage.getItem(KEEP); } catch { /* nothing kept */ } return old ? S.open(old) : null; };
