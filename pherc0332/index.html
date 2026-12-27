@@ -134,7 +134,7 @@
   </div>
   <div class="row" id="files" hidden>
     <button id="save" title="All marks as a file of point collections, for VC3D, for turnlinks.py live, or for somebody else">Save marks</button>
-    <button id="open" title="Point collections of VC3D, also those of others">Load marks</button>
+    <button id="open" title="Point collections of VC3D, also those of others, and fibres that were traced in VC3D">Load marks</button>
     <button id="send" title="Opens a form on GitHub with your marks in it. Nothing is sent before you press the button there" hidden>Send marks</button>
     <input type="file" id="file" accept=".json,application/json" multiple hidden>
   </div>
@@ -211,7 +211,7 @@ let S = {
 };
 // The solver in the page itself: live.wasm (web/live_wasm.cpp) and the solved problem (web/export_live.py). MIT licence.
 // The same rules as in src/tl_live.py.
-const LAYER = 24, SURE = 100, PULL = 24000, HEIGHT = 2.2, BESIDE = 17;
+const LAYER = 24, SURE = 100, PULL = 24000, HEIGHT = 2.2, BESIDE = 17, SWITCH = 6;
 let X_, Q, layerOf;  // the program, the pieces of sheet, and which of them lie in every layer
 const gunzip = b => new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 async function unpack(name) {
@@ -281,15 +281,27 @@ function coreAt(z) {
 }
 const turn = (x, y, z) => { const o = coreAt(z); return Math.atan2(y - o[1], x - o[0]) / (2 * Math.PI); };
 const steps = a => A.sense * Math.floor(a - A.cut), turnOf = i => turn(Q.x[i], Q.y[i], Q.z[i]), near1 = d => d - Math.round(d);
-function under(z, y, x) {
-  let best = -1, least = Infinity; const l0 = Math.floor(z / LAYER) - A.layer0;
+function beside(z, y, x, lift = 0) {  // the pieces of sheet at a point: how far it lies from the middle of each, and which piece. lift: so far outside of its sheet the point is expected
+  const out = [], l0 = Math.floor(z / LAYER) - A.layer0;
   for (let l = Math.max(0, l0 - 1); l <= Math.min(A.layers - 1, l0 + 1); l++) for (const i of layerOf[l]) {
     const dx = x - Q.x[i], dy = y - Q.y[i]; if (Math.abs(dx) > 19 || Math.abs(dy) > 19) continue;
-    const dz = z - Q.z[i], h = Math.abs((dz * Q.nz[i] + dy * Q.ny[i] + dx * Q.nx[i]) / 127); if (h >= HEIGHT) continue;
-    const s = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - h * h)); if (s > BESIDE + 2) continue;
-    if (h + 0.05 * s < least) { least = h + 0.05 * s; best = i; }
+    const dz = z - Q.z[i], up = (dz * Q.nz[i] + dy * Q.ny[i] + dx * Q.nx[i]) / 127, h = Math.abs(up - lift); if (h >= HEIGHT) continue;
+    const s = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - up * up)); if (s <= BESIDE + 2) out.push([h + 0.05 * s, i]);
   }
-  return best;
+  return out;
+}
+const under = (...p) => beside(...p).reduce((a, b) => b[0] < a[0] ? b : a, [Infinity, -1])[1];
+function follow(points) {  // under() for the points of a traced fibre, half a millimetre apart, as one_sheet() in src/tl_marks.py: the line changes from one number to another only where the points of a few millimetres say so
+  const k = numberOf(), came = []; let last = null;
+  const there = points.map(p => {  // of every number that lies beside a point the nearest piece
+    const t = turn(p[2], p[1], p[0]), a = last === null ? t : last + near1(t - last), here = new Map(); last = a;
+    for (const [far, i] of beside(...p)) { const v = k[i] - steps(a + near1(turnOf(i) - a)); if (far < (here.get(v) || [HEIGHT])[0]) here.set(v, [far, i]); }
+    return here;
+  });
+  const levels = [...new Set(there.flatMap(here => [...here.keys()]))]; if (!levels.length) return points.map(() => -1);
+  let best = levels.map(() => 0);
+  for (const here of there) { const least = Math.min(...best), at = best.indexOf(least), stay = best.map(v => v <= least + SWITCH); came.push(stay.map((s, i) => s ? i : at)); best = best.map((v, i) => (stay[i] ? v : least + SWITCH) + (here.get(levels[i]) || [HEIGHT])[0]); }
+  const out = []; let at = best.indexOf(Math.min(...best)); for (let j = points.length - 1; j >= 0; j--) { out[j] = (there[j].get(levels[at]) || [0, -1])[1]; at = came[j][at]; } return out;
 }
 function around(j, radius) {  // pieces of the same sheet around one, by the numbers as they are now
   const out = [], k = numberOf(), aj = turnOf(j), sheet = k[j] - steps(aj), l0 = Q.layer[j];
@@ -481,10 +493,10 @@ S = {
     const ties = [], lines = [], along = [], t0 = performance.now(), tie = (a, b) => { if (a[0] !== b[0]) ties.push(X_.attach(a[0], b[0], b[1] - a[1], Math.min(65535, SURE * A.sc))); }; let lost = 0, first = 0;
     const place = m.points.map(p => [...p]), sheet = (i, t) => numberOf()[i] - steps(t), steps_ = [];  // steps_: from one point to the next, their pieces and the numbers that these should have
     for (const many of m.parts || [m.points.length]) {
-      const groups = []; let last = null;  // for every point the pieces of its sheet around it, and the numbers that they should have
+      const groups = [], on = m.traced ? follow(place.slice(first, first + many)) : null; let last = null;  // for every point the pieces of its sheet around it, and the numbers that they should have
       for (let j = first; j < first + many; j++) {
         const p = place[j], t = turn(p[2], p[1], p[0]), a = last === null ? t : last + near1(t - last); last = a;
-        let i = under(p[0], p[1], p[2]); const node = m.nodes ? m.nodes[j] : -1;
+        let i = on ? on[j - first] : under(p[0], p[1], p[2]); const node = m.nodes ? m.nodes[j] : -1;
         if (node >= 0 && node !== i) {  // the piece that was clicked on, although another one lies nearer. If that has another number, the point moves to the middle of the piece, so that it is found again
           const q = [Q.z[node], Q.y[node], Q.x[node]], same = o => { const ta = turnOf(node); return o >= 0 && sheet(node, ta) === sheet(o, ta + near1(turnOf(o) - ta)); }; if (!same(i) && same(under(...q))) place[j] = q; i = node;
         }
@@ -503,7 +515,7 @@ S = {
     for (const w of wishes) along.push(...w); const r = await answer(ties, t0, along); if (r.gone) return r; if (r.changed && FLAT.place) strip();
     const k = numberOf(), wants = j => m.numbers ? m.numbers[j] : 0, missed = [];
     for (const [p, q, i, j] of steps_) { const off = k[q[0]] - q[1] - (k[p[0]] - p[1]); if (off) missed.push([i, j, wants(j) - wants(i), wants(j) - wants(i) + off]); }
-    kept.push({ points: place, numbers: m.numbers, name: m.name, all_round: Boolean(m.all_round), parts: m.parts || null, ties: ties.concat(along), change: ties.length ? X_.last() : 0 }); return { ...r, mark: kept.length - 1, lost, steps: steps_.length, missed };
+    kept.push({ points: place, numbers: m.numbers, name: m.name, all_round: Boolean(m.all_round), parts: m.parts || null, traced: Boolean(m.traced), ties: ties.concat(along), change: ties.length ? X_.last() : 0 }); return { ...r, mark: kept.length - 1, lost, steps: steps_.length, missed };
   },
   async undo(k) {
     if (k === undefined) k = kept.findLastIndex(Boolean); if (k < 0 || !kept[k]) return null;
@@ -699,7 +711,7 @@ const KEEP = `TurnLinks ${A.scroll} ${A.pieces}`, set_ = S.mark, undo_ = S.undo;
 const give = (name, blob) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
 function collected() {  // all marks as point collections of VC3D, in voxels of the full scan, as src/tl_live.py saves them
   const f = A.unit / A.um, out = {};
-  kept.forEach((m, i) => { let first = 0; if (m) (m.parts || [m.points.length]).forEach((many, j) => { const from = first; first += many; out[Object.keys(out).length + 1] = { name: (m.name || `live${i + 1}`) + (m.parts ? `, ${j + 1}` : ""), metadata: { winding_is_absolute: false, source: "", ...(m.all_round ? { all_round: true } : {}), ...(m.parts ? { part_of: m.name || `live${i + 1}` } : {}) }, color: [1, 0.8, 0.2], points: Object.fromEntries(m.points.slice(from, first).map((p, k) => [k + 1, { p: [p[2], p[1], p[0]].map(v => (v + 0.5) * f - 0.5), wind_a: m.numbers ? m.numbers[from + k] : null, creation_time: 0 }])) }; }); });
+  kept.forEach((m, i) => { let first = 0; if (m) (m.parts || [m.points.length]).forEach((many, j) => { const from = first; first += many; out[Object.keys(out).length + 1] = { name: (m.name || `live${i + 1}`) + (m.parts ? `, ${j + 1}` : ""), metadata: { winding_is_absolute: false, source: "", ...(m.all_round ? { all_round: true } : {}), ...(m.traced ? { traced: true } : {}), ...(m.parts ? { part_of: m.name || `live${i + 1}` } : {}) }, color: [1, 0.8, 0.2], points: Object.fromEntries(m.points.slice(from, first).map((p, k) => [k + 1, { p: [p[2], p[1], p[0]].map(v => (v + 0.5) * f - 0.5), wind_a: m.numbers ? m.numbers[from + k] : null, creation_time: 0 }])) }; }); });
   return { vc_pointcollections_json_version: "1", voxel_size_um: A.um, collections: out };
 }
 const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(collected())); } catch { /* a browser that keeps nothing */ } };
@@ -708,19 +720,27 @@ S.undo = async k => { const r = await undo_(k); if (r) keep(); return r; };
 S.save = () => { give(`${A.scroll}_marks.json`, new Blob([JSON.stringify(collected())], { type: "application/json" })); return kept.filter(Boolean).length; };
 if (A.send) S.send = async () => {  // a form on GitHub with the marks in it; too many for an address go through the clipboard. Answers how many, and whether to paste
   const c = collected(), n = kept.filter(Boolean).length; if (!n) return { n };
-  for (const q of Object.values(c.collections)) { delete q.color; const { all_round, part_of } = q.metadata; q.metadata = { ...(all_round ? { all_round } : {}), ...(part_of ? { part_of } : {}) }; for (const p of Object.values(q.points)) { p.p = p.p.map(v => Math.round(10 * v) / 10); delete p.creation_time; } }
+  for (const q of Object.values(c.collections)) { delete q.color; const { all_round, part_of, traced } = q.metadata; q.metadata = { ...(all_round ? { all_round } : {}), ...(part_of ? { part_of } : {}), ...(traced ? { traced } : {}) }; for (const p of Object.values(q.points)) { p.p = p.p.map(v => Math.round(10 * v) / 10); delete p.creation_time; } }
   const marks = "```json\n" + JSON.stringify(c) + "\n```", say = more => `${n === 1 ? "A mark" : n + " marks"} for ${A.scroll}, set in the browser. ${more}\n\n`, form = body => `${A.send}?title=${encodeURIComponent(`Marks for ${A.scroll} (${n})`)}&body=${encodeURIComponent(body)}`;
   const all = form(say("What was wrong there, if you like:") + marks), paste = all.length > 7000; if (paste) await navigator.clipboard.writeText(marks);
   window.open(paste ? form(say("What was wrong there, if you like:") + "(Click here and press Ctrl+V: the marks are in your clipboard.)\n") : all, "_blank", "noopener"); return { n, paste };
 };
 S.open = async text => {  // point collections of VC3D, also those of turnlinks.py live. Answers how many are set, and how many lie on no sheet
   const c = JSON.parse(text), f = A.unit / (c.voxel_size_um || A.um), out = { set: 0, not: 0 }, marks = [];
+  if (c.type === "vc3d_fiber") {  // a fibre that was traced in VC3D stays on one sheet: a point every half millimetre, moved from its layer onto the detected surface
+    const line = c.line_points || [], step = line.slice(1).map((v, i) => Math.hypot(v[0] - line[i][0], v[1] - line[i][1], v[2] - line[i][2]) * A.unit / f / 1000), all = step.reduce((s, v) => s + v, 0), rise = line.slice(1).reduce((s, v, i) => s + Math.abs(v[2] - line[i][2]), 0) * A.unit / f / 1000, lift = rise > 0.7 * all ? 2.2 : 0.8, points = [];  // as LIFT in src/tl_marks.py
+    let way = Infinity; line.forEach((v, k) => {
+      if (k) way += step[k - 1]; if (way < 0.5) return; way = 0; const [z, y, x] = [2, 1, 0].map(i => (v[i] + 0.5) / f - 0.5), i = under(z, y, x, lift), o = coreAt(z), r = Math.max(1e-3, Math.hypot(y - o[1], x - o[0]));
+      points.push(i < 0 ? [z, y - lift * (y - o[1]) / r, x - lift * (x - o[0]) / r] : [z - lift * Q.nz[i] / 127, y - lift * Q.ny[i] / 127, x - lift * Q.nx[i] / 127]);
+    });
+    if (points.length > 1) marks.push({ points, numbers: null, name: c.filename || "fibre", all_round: false, parts: null, traced: true });
+  }
   for (const q of Object.values(c.collections || {})) {
     const p = Object.entries(q.points || {}).sort((a, b) => a[0] - b[0]).map(e => e[1]); if (p.length < 2) continue;
     const w = p.map(v => v.wind_a), one = w.some(v => v === null || v === undefined) || new Set(w).size === 1;
     const whole = (q.metadata || {}).part_of, points = p.map(v => [2, 1, 0].map(i => (v.p[i] + 0.5) / f - 0.5)), last = marks.at(-1);
     if (whole && last && last.whole === whole) { last.points.push(...points); last.numbers = one || !last.numbers ? null : [...last.numbers, ...w]; last.parts.push(p.length); }  // the same count at several heights is one mark
-    else marks.push({ whole, points, numbers: one ? null : w, name: whole || q.name || "", all_round: Boolean((q.metadata || {}).all_round) || /all round\s*$/i.test(q.name || ""), parts: whole ? [p.length] : null });
+    else marks.push({ whole, points, numbers: one ? null : w, name: whole || q.name || "", all_round: Boolean((q.metadata || {}).all_round) || /all round\s*$/i.test(q.name || ""), parts: whole ? [p.length] : null, traced: Boolean((q.metadata || {}).traced) });
   }
   for (const m of marks) { const r = await S.mark(m); if (r && r.first !== undefined) out.first = r.first; r && !r.gone ? out.set++ : out.not++; }
   return out;
@@ -1115,7 +1135,7 @@ async function set(round = false) {  // round: the count holds all the way round
 }
 async function said(r, e, m = true) {  // after an answer to a mark that has been set
   core(r); tell(r, m); if (r.gone) return; await load();
-  const q = marks[r.mark]; if (q) { done.push({ set: true, mark: { k: r.mark, m: { points: q.points, numbers: q.numbers, name: q.name, all_round: q.all_round, parts: q.parts }, e } }); undone = []; if (e) { e.state = "taken"; chips(); } }
+  const q = marks[r.mark]; if (q) { done.push({ set: true, mark: { k: r.mark, m: { points: q.points, numbers: q.numbers, name: q.name, all_round: q.all_round, parts: q.parts, traced: q.traced }, e } }); undone = []; if (e) { e.state = "taken"; chips(); } }
   await after(r);
 }
 async function after(r, set = true) {  // the numbers have changed: the section, the strip, and the dots of this plane
@@ -1133,10 +1153,10 @@ async function change(d, on) {  // sets a mark (again) or takes it away
 async function undo(k) {  // k: this mark of the list goes. Else what was done last is taken back
   if (busy) return;
   if (k !== undefined) {
-    const known = [...done].reverse().find(d => d.mark.k === k), q = marks[k], d = { set: false, mark: known ? known.mark : { k, m: { points: q.points, numbers: q.numbers, name: q.name, all_round: q.all_round, parts: q.parts } } };
+    const known = [...done].reverse().find(d => d.mark.k === k), q = marks[k], d = { set: false, mark: known ? known.mark : { k, m: { points: q.points, numbers: q.numbers, name: q.name, all_round: q.all_round, parts: q.parts, traced: q.traced } } };
     busy = true; if (await change(d, false)) { done.push(d); undone = []; } busy = false; return say();
   }
-  const d = done.pop(); if (!d) { $("time").textContent = "Nothing to undo"; $("what").textContent = marks.some(Boolean) ? "The marks in the list are older than this visit. \"Remove\" takes one of them away." : ""; return; }
+  const d = done.pop(); if (!d) { $("time").textContent = "Nothing to undo"; $("what").textContent = marks.some(Boolean) ? "The marks in the list come from a file or from an earlier visit. \"Remove\" takes one of them away." : ""; return; }
   busy = true; if (await change(d, !d.set)) undone.push(d); else done.push(d); busy = false; say();
 }
 const clean = () => { if ($("time").textContent === "Nothing to undo") { $("time").textContent = "Ready"; $("what").textContent = ""; } };
