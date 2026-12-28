@@ -46,6 +46,9 @@
   label { color: var(--soft); display: flex; align-items: center; gap: 8px; }
   label output { color: var(--ink); margin-left: auto; font-variant-numeric: tabular-nums; }
   input[type=range] { width: 100%; accent-color: var(--mark); }
+  #spot { display: flex; align-items: center; gap: 8px; margin-top: 2px; font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
+  #spot span { flex: 1; white-space: nowrap; }
+  #spot button { flex: none; padding: 2px 8px; font-size: 12px; }
   input[type=checkbox] { accent-color: var(--mark); width: 16px; height: 16px; }
   h2 { font-size: 12px; font-weight: 600; color: var(--soft); margin: 0 0 6px; }
   #marks { list-style: none; margin: 0; padding: 0; max-height: 26vh; overflow-y: auto; }
@@ -134,6 +137,7 @@
   <div>
     <label for="z">Plane <output id="zt"></output></label>
     <input type="range" id="z" step="1">
+    <div id="spot"><span title="x, y, z of the place under the mouse, as VC3D counts them. Ctrl + V on this page goes to a place that was copied in VC3D"></span><button id="copy" title="In VC3D paste it into the field Focus and press Enter">Copy for VC3D<kbd>C</kbd></button></div>
   </div>
   <button id="next" disabled style="flex:none">Next doubtful place<kbd>N</kbd></button>
   <div id="ideas" hidden>
@@ -172,6 +176,8 @@
       <dt>T</dt><dd>takes over what has a yellow edge</dd>
       <dt>U</dt><dd>lays the sheet under the mouse flat</dd>
       <dt>S</dt><dd>saves the sheet for VC3D</dd>
+      <dt>C</dt><dd>copies the place under the mouse, for the field Focus of VC3D</dd>
+      <dt>Ctrl + V</dt><dd>goes to a place that was copied in VC3D</dd>
       <dt>E</dt><dd>count sheets: click on one after the other</dd>
       <dt>Q</dt><dd>follow a sheet: click on several places of it</dd>
       <dt>+ −</dt><dd>change the count at the last point</dd>
@@ -195,7 +201,7 @@ const COLOURS = ["#4f9bff", "#ff9142", "#3fcf98", "#ff6b8a", "#f2ca36", "#b48bff
 const N = n => Math.round(n).toLocaleString("en-US");
 const TOUCH = matchMedia("(pointer: coarse)").matches, NARROW = matchMedia("(max-width: 760px)"), STEP = A.planes ? A.planes[1] - A.planes[0] : 4;
 let view = { x: A.size[2] / 2, y: A.size[1] / 2, s: 0.2 }, z = Math.round((A.z0 + A.z1) / 2), P = null, K = null;  // pieces and numbers of the plane
-let mode = "across", points = [], numbers = [], marks = [], flash = null, over = null, B = null, hidden = false, doubts = null, at = -1, ring = null, busy = false, mouse = null, told = null;
+let mode = "across", points = [], numbers = [], marks = [], flash = null, over = null, B = null, hidden = false, doubts = null, at = -1, ring = null, busy = false, mouse = null, inside = false, told = null;
 let held = false, KB = null, SHOW = null, O = null, SHIFT = 0, T = null;  // B is held: the numbers before the last answer. SHOW: whose numbers the section has (null: ours), O: these, SHIFT: what makes them ours at the place in question. T: where two sheets have one number
 const NODE = new WeakMap(), NONE = -32768;  // the piece on which a point was clicked
 let trying = null, NEW = null;  // what T would do is being found out; the dots that the last answer has brought to this plane
@@ -778,6 +784,7 @@ S.open = async text => {  // point collections of VC3D, also those of turnlinks.
   const set = async m => { const r = m && await S.mark(m); if (r && r.first !== undefined) out.first = r.first; r && !r.gone ? out.set++ : out.not++; if (r && r.way) lines.set(m.name, { points: m.points, way: r.way }); };
   for (const q of traced) { const points = fibreLine(q); if (points.length > 1) marks.push({ points, numbers: null, name: fibreName(q), all_round: false, parts: null, traced: true }); }
   for (const q of Object.values(c.collections || {})) {
+    if ((q.name || "").startsWith("TurnLinks:")) continue;  // places to look at (turnlinks.py live --places), no marks
     const p = Object.entries(q.points || {}).sort((a, b) => a[0] - b[0]).map(e => e[1]); if (p.length < 2) continue;
     const w = p.map(v => v.wind_a), one = w.some(v => v === null || v === undefined) || new Set(w).size === 1;
     const whole = (q.metadata || {}).part_of, points = p.map(v => [2, 1, 0].map(i => (v.p[i] + 0.5) / f - 0.5)), last = marks.at(-1);
@@ -871,7 +878,7 @@ const back = e => { const r = C.getBoundingClientRect(); return [(e.clientX - r.
 let asked = false;
 function draw() { if (!asked) { asked = true; requestAnimationFrame(paint); } }
 function paint() {
-  asked = false;
+  asked = false; saySpot();
   const W = C.clientWidth, H = C.clientHeight, r = window.devicePixelRatio || 1; middle();
   if (C.width !== Math.round(W * r) || C.height !== Math.round(H * r)) { C.width = Math.round(W * r); C.height = Math.round(H * r); }
   G.setTransform(r, 0, 0, r, 0, 0); G.fillStyle = "#0e1012"; G.fillRect(0, 0, W, H);
@@ -1247,7 +1254,8 @@ function say() {
   $("set").disabled = points.length < 2; $("round").hidden = !miscount() && !(last && !points.length);
   document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
   $("place").hidden = !(offer && offer.e.places && offer.e.places.length > 1); $("undo").disabled = !done.length; $("was").disabled = !done.length && !undone.length;
-  if (offer && (!points.length || offer.e.places)) $("hint").innerHTML = typeof offer.text === "function" ? offer.text() : offer.text;
+  if (told && told.first && performance.now() < told.until) $("hint").innerHTML = told.text;
+  else if (offer && (!points.length || offer.e.places)) $("hint").innerHTML = typeof offer.text === "function" ? offer.text() : offer.text;
   else if (note && !points.length) $("hint").innerHTML = note;
   else if (guide && !points.length && !marks.some(Boolean)) $("hint").innerHTML = guide;
   else if (told && !points.length && performance.now() < told.until) $("hint").innerHTML = told.text;  // the answer, where the panel is not beside the scan
@@ -1355,6 +1363,18 @@ function zoom(e, s) {  // the place under the mouse stays where it is
   const [x, y] = back(e); s = Math.min(16, Math.max(0.08, s));
   view.x = x - (x - view.x) * view.s / s; view.y = y - (y - view.y) * view.s / s; view.s = s; draw();
 }
+// the same place in VC3D, which writes it as x, y, z beside "Focus", in voxels of the scan that is open there
+const inScan = v => Math.max(0, Math.round((v + 0.5) * A.unit / A.um - 0.5)), inRun = v => (v + 0.5) * A.um / A.unit - 0.5;
+const spot = () => [...(inside ? back(mouse) : ring && ring[0] === z ? [ring[2], ring[1]] : [view.x, view.y]), z].map(inScan).join(", "), saySpot = () => { if (A.um) $("spot").firstChild.textContent = spot(); };
+function tellFirst(text) { told = { first: true, text, until: performance.now() + 8000 }; say(); setTimeout(say, 8100); }
+async function copySpot() {
+  const text = spot(); try { await navigator.clipboard.writeText(text); tellFirst(`Copied: <b>${text}</b>. In VC3D paste it into the field “Focus” and press Enter.`); } catch { tellFirst(`For the field “Focus” of VC3D: <b>${text}</b>`); }
+}
+addEventListener("paste", e => {
+  const m = /^\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*$/.exec(e.clipboardData.getData("text")); if (!m || !A.um || busy || e.target.tagName === "INPUT") return;
+  e.preventDefault(); const [x, y, h] = m.slice(1).map(v => inRun(+v)); if (h < A.z0 || h > A.z1 || x > A.size[2] || y > A.size[1]) return tellFirst(`<b>${m[0].trim()}</b> lies outside of this page. It has the planes ${inScan(A.z0)} to ${inScan(A.z1)}.`);
+  leave(); guide = null; say(); visit([Math.round(h), x, y]);
+});
 C.addEventListener("pointerdown", e => { C.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); hand = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false, button: e.button }; });
 C.addEventListener("pointermove", e => {
   mouse = e;
@@ -1368,14 +1388,14 @@ C.addEventListener("pointermove", e => {
     if (hand.moved) { view.x = hand.vx - dx / view.s; view.y = hand.vy - dy / view.s; draw(); }
     return;
   }
-  const [x, y] = back(e), i = nearest(x, y, Math.max(2.5, 7 / view.s)), t = $("tip");
+  const [x, y] = back(e), i = nearest(x, y, Math.max(2.5, 7 / view.s)), t = $("tip"); inside = true; saySpot();
   if (i !== over) { over = i; draw(); }
   t.style.display = i === null ? "none" : "block";
   if (i !== null) { const r = C.getBoundingClientRect(); t.textContent = shown()[i] === NONE ? `no surface of ${WHO[SHOW]}` : "winding " + shown()[i]; t.style.left = Math.min(e.clientX - r.left + 14, r.width - 110) + "px"; t.style.top = e.clientY - r.top + 14 + "px"; }
 });
 C.addEventListener("pointerup", e => { const h = hand; hand = null; fingers.delete(e.pointerId); if (h && !h.moved && h.button === 0) click(...back(e)); });
 C.addEventListener("pointercancel", e => { hand = null; fingers.delete(e.pointerId); });
-C.addEventListener("pointerleave", () => { if (over !== null) { over = null; draw(); } $("tip").style.display = "none"; });
+C.addEventListener("pointerleave", () => { inside = false; saySpot(); if (over !== null) { over = null; draw(); } $("tip").style.display = "none"; });
 C.addEventListener("contextmenu", e => e.preventDefault());
 C.addEventListener("wheel", e => {
   e.preventDefault();
@@ -1385,7 +1405,7 @@ C.addEventListener("wheel", e => {
 }, { passive: false });
 addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" && e.key.startsWith("Arrow")) return;
-  const k = e.key, l = k.toLowerCase();
+  const k = e.key, l = k.toLowerCase(); if ((e.ctrlKey || e.metaKey || e.altKey) && l !== "z") return;  // those are the browser's own
   if (k === " ") { hidden = true; draw(); }
   else if (l === "b") { if (!e.repeat && !$("was").disabled) before(true); }
   else if (k === "Enter") set();
@@ -1399,6 +1419,7 @@ addEventListener("keydown", e => {
   else if (l === "t") takeOver();
   else if (l === "x") no();
   else if (l === "s") saveSurface();
+  else if (l === "c") copySpot();
   else if (/^[1-9]$/.test(k) && WHO.length && +k <= WHO.length + 1 && offer && offer.e.places) look(+k > 1 ? +k - 2 : null, offer.e.places[offer.k].points[0]).then(who);
   else if (/^[1-9]$/.test(k) && FL && layAt && WHO.length && +k <= WHO.length + 1) lay(layAt, +k > 1 ? +k - 2 : null);
   else if (l === "u" && S.flat && over !== null) { leave(); lay([z, P.f[4 * over + 1], P.f[4 * over]]); }
@@ -1419,7 +1440,7 @@ $("lay").onclick = () => { flatAsk = true; $("hint").textContent = "Click on the
 $("fx").onclick = () => { FL = FO = FW = null; if (SHOW !== null) look(null); document.body.classList.remove("flat"); draw(); };
 if (!S.flat) $("lay").style.display = "none";
 $("ft").onclick = takeOver; $("fn").onclick = no; $("fv").onclick = saveSurface; if (!S.surface) $("fv").style.display = "none"; [...$("tools").children].forEach(b => { b.addEventListener("pointerup", () => b.blur()); });
-$("set").onclick = () => set(); $("round").onclick = () => set(true); $("place").onclick = () => question(offer.e, (offer.k + 1) % offer.e.places.length); $("undo").onclick = () => undo(); $("next").onclick = next; $("idea").onclick = () => propose();
+$("set").onclick = () => set(); $("round").onclick = () => set(true); $("place").onclick = () => question(offer.e, (offer.k + 1) % offer.e.places.length); $("undo").onclick = () => undo(); $("next").onclick = next; $("copy").onclick = copySpot; if (!A.um) $("spot").style.display = "none"; $("idea").onclick = () => propose();
 $("sheets").onchange = $("names").onchange = $("breaks").onchange = $("twins").onchange = draw;
 $("z").min = A.z0; $("z").max = A.z1; $("z").oninput = e => go(+e.target.value);
 $("finish").onclick = async () => {
