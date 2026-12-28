@@ -1,7 +1,7 @@
 # TurnLinks: the data
 
 For every scroll: every winding of the papyrus as a closed surface, the winding numbers behind it, and inputs for the team's spiral fit. All of it was made by [TurnLinks](https://github.com/marttibot/turnlinks) from
-the public surface predictions and the CT, without annotation; only `PHercParis4_best` and the solved Scroll 1 also know the lines and patches of people and four other unrollings, `PHerc0332_best` the fibres that people have traced, `PHerc0139_best` these fibres and two other unrollings, `PHerc1451_best` these fibres and VOLUTA, and the solved PHerc1451 only VOLUTA. These are automatic results with mistakes ([RESULTS.md](https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md) says how many), and a closed surface also goes on where no sheet was detected: look at `support.tif`.
+the public surface predictions and the CT, without annotation; only `PHercParis4_best` and the solved Scroll 1 also know the lines and patches of people and four other unrollings, `PHerc0332_best` the fibres that people have traced, `PHerc0139_best` these fibres and two other unrollings, `PHerc1451_best` these fibres and VOLUTA, `PHercMANB_best` these fibres, and the solved PHerc1451 only VOLUTA. These are automatic results with mistakes ([RESULTS.md](https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md) says how many), and a closed surface also goes on where no sheet was detected: look at `support.tif`.
 
 | Scroll | Files | Part of the scroll | Height | Closed windings | Surface | On a detected sheet |
 |---|---|---|---|---|---|---|
@@ -12,13 +12,14 @@ the public surface predictions and the CT, without annotation; only `PHercParis4
 | PHerc0332 | `PHerc0332_windings.zip` (57 MB)<br>`PHerc0332_numbers.zip` (12 MB)<br>`PHerc0332_spiral_fit.zip` (23 MB) | whole height | 74 mm | 75 | 1,783 cm² | 81 % |
 | PHerc0332_best | `PHerc0332_best_windings.zip` (57 MB)<br>`PHerc0332_best_numbers.zip` (12 MB)<br>`PHerc0332_best_spiral_fit.zip` (23 MB) | whole height, solved with 255 fibres that the team has traced in it (an earlier export; its store has 307 now), and with the numbers that it has given to most of them | 74 mm | 74 | 1,810 cm² | 79 % |
 | PHerc1451_best | `PHerc1451_best_windings.zip` (46 MB)<br>`PHerc1451_best_numbers.zip` (32 MB)<br>`PHerc1451_best_spiral_fit.zip` (46 MB) | planes 864 to 7488 of the 19.2 µm level (the lowest 1.7 cm are left out), solved with VOLUTA as its witness, with a weight of 4, and with all fibres that the team has traced in it and the links between them | 127 mm | 89 | 4,673 cm² | 79 % |
+| PHercMANB_best | `PHercMANB_best_windings.zip` (58 MB)<br>`PHercMANB_best_numbers.zip` (31 MB)<br>`PHercMANB_best_spiral_fit.zip` (70 MB) | whole height, solved with all fibres that the team has traced in it and the links between them | 160 mm | 84 | 6,016 cm² | 71 % |
 | PHerc1447 | `PHerc1447_windings.zip` (88 MB)<br>`PHerc1447_numbers.zip` (86 MB)<br>`PHerc1447_spiral_fit_*.zip` (144 MB, 2 parts) | whole height without the two ends | 146 mm | 108 | 10,319 cm² | 79 % |
 
 The parts of a scroll belong into one folder: unpack them all in the same place. `windings` are the surfaces, `numbers` the numbered pieces of sheet and tables, `spiral_fit` the inputs for the fit.
 
 ## A solved scroll in the browser
 
-[The whole of PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/), 1.4 million pieces of sheet, with the solver in the page: set marks, lay any sheet flat, save it for VC3D ([five minutes with it](https://github.com/marttibot/turnlinks/blob/main/docs/WALKTHROUGH.md)). A second page holds [22 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) with the writing and six other unrollings. The files of these pages lie in the branch `gh-pages` of the data repository: the solved problem (`graph.bin`, `pieces.bin`), what other unrollings say to it (`said.bin`), and pictures of the scan. Any web server can hand them out.
+[The whole of PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/), 1.4 million pieces of sheet, with the solver in the page: set marks, lay any sheet flat, save it for VC3D ([five minutes with it](https://github.com/marttibot/turnlinks/blob/main/docs/WALKTHROUGH.md)). A second page holds [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) with the writing and six other unrollings. The files of these pages lie in the branch `gh-pages` of the data repository: the solved problem (`graph.bin`, `pieces.bin`), what other unrollings say to it (`said.bin`), and pictures of the scan. Any web server can hand them out.
 
 ## Solved scrolls
 
@@ -54,7 +55,7 @@ PHercParis4/           the same, and
 ```
 
 - **tifxyz**: ordinary Vesuvius Challenge surfaces, they open in VC3D. Values are level-0 voxels of the scan named in `meta.json`; -1 means no surface. One step of the grid is `1 / scale` voxels.
-- **New scans.** The surfaces of PHerc1447 lie on the volume `20250521151220` (8.64 µm). On 23 December 2026 the team published new reconstructions of 19 scans, this one among them, in which the papyrus sits up to 73 slices lower. [HARMOS](https://github.com/AndreasHad04/vctomo-align), [scroll-relink](https://github.com/milosontheGIT/scroll-relink) and [carryover](https://github.com/vidigoat/carryover) move tifxyz folders between the two. Our other four scrolls are numbered on scans at 2.4 µm, which are not among the 19.
+- **New scans.** The surfaces of PHerc1447 lie on the volume `20250521151220` (8.64 µm). On 23 December 2026 the team published new reconstructions of 19 scans, this one among them, in which the papyrus sits up to 73 slices lower. [HARMOS](https://github.com/AndreasHad04/vctomo-align), [scroll-relink](https://github.com/milosontheGIT/scroll-relink) and [carryover](https://github.com/vidigoat/carryover) move tifxyz folders between the two. Our other five scrolls are numbered on scans at 2.4 µm, which are not among the 19.
 - **support.tif** says what a vertex rests on: 2 a detected sheet with this number, 3 a detected sheet with another number (the sheets all around it overrule it), 1 no detected sheet, the surface follows its neighbours, 0 nothing.
 - **trust.tif** says how likely it is, in percent, that the winding has kept to its sheet there. It is an estimate; [SURFACES.md](https://github.com/marttibot/turnlinks/blob/main/docs/SURFACES.md) shows how good it is on Scroll 1. For strict work use only `support == 2` and `trust >= 90`.
 - **Winding numbers** grow outward by one per winding. Zero has no meaning, and numbers of two scrolls are not aligned. The step from one winding to the next lies on a fixed half-plane from the core (`numbering` in `meta.json`).
