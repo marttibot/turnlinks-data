@@ -21,6 +21,10 @@ The parts of a scroll belong into one folder: unpack them all in the same place.
 
 [The whole of PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/), 1.4 million pieces of sheet, with the solver in the page: set marks, lay any sheet flat, save it for VC3D ([five minutes with it](https://github.com/marttibot/turnlinks/blob/main/docs/WALKTHROUGH.md)). A second page holds [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) with the writing and six other unrollings. The files of these pages lie in the branch `gh-pages` of the data repository: the solved problem (`graph.bin`, `pieces.bin`), what other unrollings say to it (`said.bin`), and pictures of the scan. Any web server can hand them out.
 
+## Whole scrolls to look at
+
+[PHerc. 332](https://marttibot.github.io/turnlinks-data/p0332/), [PHerc. 139](https://marttibot.github.io/turnlinks-data/p0139/), [PHerc. 1451](https://marttibot.github.io/turnlinks-data/p1451/) and [PHerc. MANB](https://marttibot.github.io/turnlinks-data/manb/), each as one sheet to scroll along and as a roll that opens ([what they rest on](https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md#four-whole-scrolls)). `turnlinks.py page OUT` [makes such a page](https://github.com/marttibot/turnlinks/blob/main/docs/USAGE.md) of any finished run.
+
 ## Solved scrolls
 
 | Scroll | Files | Pieces of sheet | Solved with | Memory of `live` | Ready after | To look at beside it |
