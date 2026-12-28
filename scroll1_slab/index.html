@@ -155,7 +155,7 @@
   </div>
   <div class="row" id="files" hidden>
     <button id="save" title="All marks as a file of point collections, for VC3D, for turnlinks.py live, or for somebody else">Save marks</button>
-    <button id="open" title="Point collections of VC3D, also those of others, and fibres that were traced in VC3D">Load marks</button>
+    <button id="open" title="Point collections of VC3D, also those of others, and fibres that were traced in VC3D. Or drop the file anywhere on this page. In Chrome and Edge the page then follows the file: what is saved into it again comes in by itself">Load marks</button>
     <button id="send" title="Opens a form on GitHub with your marks in it. Nothing is sent before you press the button there" hidden>Send marks</button>
     <input type="file" id="file" accept=".json,application/json" multiple hidden>
   </div>
@@ -235,7 +235,7 @@ let S = {
 };
 // The solver in the page itself: live.wasm (web/live_wasm.cpp) and the solved problem (web/export_live.py). MIT licence.
 // The same rules as in src/tl_live.py.
-const LAYER = 24, SURE = 100, PULL = 24000, HEIGHT = 2.2, BESIDE = 17, SWITCH = 6, WIDE = 8;
+const LAYER = 24, SURE = 100, LIGHT = 12, LINK = 4, PULL = 24000, HEIGHT = 2.2, BESIDE = 17, SWITCH = 6, WIDE = 8, RUNG = 4, APART = 64;
 let X_, Q, layerOf;  // the program, the pieces of sheet, and which of them lie in every layer
 const gunzip = b => new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 async function unpack(name) {
@@ -382,6 +382,23 @@ function goAlong(at) {  // for a count that holds all the way round, as go_along
   const weight = sides.map(n => Math.max(1, Math.min(65535, Math.round(Math.min(SURE, PULL * (A.link || 1) / n) * A.sc)))), out = [];
   list.forEach((i, q) => { if (asked[q] && i !== ground) out.push(X_.attach(ground, i, k[i] + wish[q] - k[ground], weight[wish[q] ? 1 : 0])); }); return out;
 }
+function heightsBetween(said) {  // what is said of two heights is asked between them as well, as between() in src/tl_live.py. said: for every height what goAlong() takes
+  const k = numberOf(), lines = said.map(at => at.map(([i, w]) => [Q.layer[i], Q.y[i], Q.x[i], k[i], w])).sort((a, b) => a[0][0] - b[0][0]), more = line => line.slice(1).map((q, j) => q[4] - line[j][4] - (q[3] - line[j][3])), out = [];
+  lines.slice(1).forEach((b, n) => {
+    const a = lines[n], low = a[0][0], high = b[0][0], m = more(a);
+    if (a.length !== b.length || String(m) !== String(more(b)) || !m.some(Boolean) || Math.abs(a[0][3] - b[0][3]) > 3 || high <= low || high - low > APART) return;
+    for (let layer = low + RUNG; layer < high - RUNG / 2; layer += RUNG) {
+      const t = (layer - low) / (high - low), near = t < 0.5 ? a : b, at = [];
+      for (let j = 0; j < a.length; j++) {
+        const y = a[j][1] + (b[j][1] - a[j][1]) * t, x = a[j][2] + (b[j][2] - a[j][2]) * t; let best = -1, far = Infinity;
+        for (const i of layerOf[layer]) if (k[i] === near[j][3]) { const d = (Q.y[i] - y) ** 2 + (Q.x[i] - x) ** 2; if (d < far) { far = d; best = i; } }
+        if (best < 0) break; at.push([best, near[j][4]]);
+      }
+      if (at.length === a.length) out.push(at);
+    }
+  });
+  return out;
+}
 // ---- a sheet laid flat, by the same rules as in src/tl_strip.py; the pictures of the pieces come with the page
 const FLAT = { count: 0, share: 1, turn: 0, last: null, place: null }, PW = 18, PH = 16;  // pixels of the picture of a piece
 let small = null;  // their pictures: papyrus, writing
@@ -481,6 +498,22 @@ function gridOf(column) {  // places for a mark that takes over a part of a stri
   }
   return [...best.values()].sort((p, q) => p[1] - q[1] || (p[1] % 2 ? q[2] - p[2] : p[2] - q[2])).map(q => q[3]);
 }
+function partsOf(points, on = follow(points), numbers = null) {  // where the number of the sheet under such a line changes although it must not: point before, point, by how much. Live.parts in src/tl_live.py
+  const k = numberOf(), out = []; let last = null, was = null, at = null;
+  points.forEach((p, j) => {
+    const t = turn(p[2], p[1], p[0]), a = last === null ? t : last + near1(t - last), i = on[j]; last = a; if (i < 0) return;
+    const v = k[i] - steps(a + near1(turnOf(i) - a)) - (numbers ? numbers[j] : 0); if (was !== null && v !== was) out.push([at, j, v - was]); was = v; at = j;
+  });
+  return out;
+}
+function toOne(groups, tie) {  // the pieces of a fibre, each tied to one of them, in its middle, that has the number of most of the others: Live.to_one in src/tl_live.py
+  const once = new Map(), k = numberOf(), count = new Map(); for (const g of groups) for (const [i, w] of g) if (!once.has(i)) { once.set(i, w); count.set(k[i] - w, (count.get(k[i] - w) || 0) + 1); }
+  let level = null; for (const [v, n] of [...count].sort((p, q) => p[0] - q[0])) if (level === null || n > count.get(level)) level = v;
+  const usual = [...once].filter(([i, w]) => k[i] - w === level), middle = [Q.z, Q.y, Q.x].map(q => { const v = usual.map(([i]) => q[i]).sort((a, b) => a - b), h = v.length >> 1; return v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2; });
+  let hub = null, least = Infinity; for (const e of usual) { const d = Math.hypot(Q.z[e[0]] - middle[0], Q.y[e[0]] - middle[1], Q.x[e[0]] - middle[2]); if (d < least) { least = d; hub = e; } }
+  for (const e of once) if (e[0] !== hub[0]) tie(hub, e);
+  return hub;
+}
 S = {
   flat: A.small ? async (p, by = null) => {
     await loaded; const i = under(...p); if (i < 0) return "No sheet there."; await smallPictures();
@@ -515,7 +548,7 @@ S = {
     return Float32Array.from(out);
   },
   async mark(m) {  // parts: so many points belong to its first line, so many to the second ...: the same said at several heights
-    const ties = [], lines = [], along = [], way = [], t0 = performance.now(), tie = (a, b) => { if (a[0] !== b[0]) ties.push(X_.attach(a[0], b[0], b[1] - a[1], Math.min(65535, SURE * A.sc))); }; let lost = 0, first = 0;
+    const ties = [], lines = [], along = [], way = [], t0 = performance.now(), tie = (a, b) => { if (a[0] !== b[0]) ties.push(X_.attach(a[0], b[0], b[1] - a[1], Math.min(65535, (m.traced ? LIGHT * (A.link || 1) : SURE) * A.sc))); }; let lost = 0, first = 0, hold = null;
     const place = m.points.map(p => [...p]), sheet = (i, t) => numberOf()[i] - steps(t), steps_ = [];  // steps_: from one point to the next, their pieces and the numbers that these should have
     for (const many of m.parts || [m.points.length]) {
       const groups = [], on = m.traced ? follow(place.slice(first, first + many)) : null; let last = null; if (on) way.push(...on);  // for every point the pieces of its sheet around it, and the numbers that they should have
@@ -532,15 +565,18 @@ S = {
       groups.forEach((g, j) => { if (j) steps_.push([groups[j - 1][0], g[0], groups[j - 1].at, g.at]); });
     }
     if (!lines.length) return null;
-    const wishes = m.all_round ? lines.map(groups => goAlong(groups.map(g => g[0]))) : [];  // by the numbers as they are now, before anything is tied
-    for (const groups of lines) groups.forEach((g, j) => {  // every group hangs together, and every piece on one of the next group
+    const said = lines.map(groups => groups.map(g => g[0])), wishes = m.all_round ? [...said, ...heightsBetween(said)].map(goAlong) : [];  // by the numbers as they are now, before anything is tied
+    for (const groups of lines) if (m.traced) hold = { hub: toOne(groups, tie), wants: Object.fromEntries(groups.map(g => [g.at, g[0][1]])) };
+    else if (m.holds && groups.length === 2) { const [a, b] = m.holds.map(({ hub, want }, j) => [hub[0], groups[j][0][1] - want + hub[1]]); for (let k = 0; k < LINK; k++) tie(a, b); }  // two fibres that somebody has linked, as wholes: Live.meet in src/tl_live.py
+    else groups.forEach((g, j) => {  // every group hangs together, and every piece on one of the next group
       for (let k = 1; k < g.length; k++) tie(g[0], g[k]);
       const h = groups[j + 1]; if (h) for (let k = 0; k < Math.max(g.length, h.length); k++) tie(g[k % g.length], h[k % h.length]);
     });
     for (const w of wishes) along.push(...w); const r = await answer(ties, t0, along); if (r.gone) return r; if (r.changed && FLAT.place) strip();
     const k = numberOf(), wants = j => m.numbers ? m.numbers[j] : 0, missed = [];
-    for (const [p, q, i, j] of steps_) { const off = k[q[0]] - q[1] - (k[p[0]] - p[1]); if (off) missed.push([i, j, wants(j) - wants(i), wants(j) - wants(i) + off]); }
-    kept.push({ points: place, numbers: m.numbers, name: m.name, all_round: Boolean(m.all_round), parts: m.parts || null, traced: Boolean(m.traced), ties: ties.concat(along), change: ties.length ? X_.last() : 0 }); return { ...r, mark: kept.length - 1, lost, steps: steps_.length, missed, ...(m.traced ? { way } : {}) };  // way: the piece at every point of a fibre
+    if (m.traced) partsOf(place).forEach(([i, j, by]) => missed.push([i, j, 0, by]));  // and not every single piece that stays with another sheet
+    else for (const [p, q, i, j] of steps_) { const off = k[q[0]] - q[1] - (k[p[0]] - p[1]); if (off) missed.push([i, j, wants(j) - wants(i), wants(j) - wants(i) + off]); }
+    kept.push({ points: place, numbers: m.numbers, name: m.name, all_round: Boolean(m.all_round), parts: m.parts || null, traced: Boolean(m.traced), ties: ties.concat(along), change: ties.length ? X_.last() : 0 }); return { ...r, mark: kept.length - 1, lost, steps: steps_.length, missed, ...(m.traced ? { way, hold } : {}) };  // way: the piece at every point of a fibre
   },
   async undo(k) {
     if (k === undefined) k = kept.findLastIndex(Boolean); if (k < 0 || !kept[k]) return null;
@@ -732,7 +768,7 @@ function surfaceFiles(seed, z, name) {  // the files of a tifxyz folder, and wha
   return { folder, files: files.map(([n, b]) => [`${folder}/${n}`, b]), area_cm2: cm2(area), detected_cm2: cm2(own[2]), pieces: f.pieces, rows, columns };
 }
 // ---- a page for work (web/export_live.py --whole): marks stay in this browser, are saved as a file and taken in, and a sheet is saved as a surface for VC3D
-const KEEP = `TurnLinks ${A.scroll} ${A.pieces}`, set_ = S.mark, undo_ = S.undo;
+const KEEP = `TurnLinks ${A.scroll} ${A.pieces}`, set_ = S.mark, undo_ = S.undo, LINES = new Map();  // LINES: where the fibres run that are in, for the links to them
 const give = (name, blob) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
 const frameOf = many => { const id = /(?:^|\/)(\d{14})[-.]/.exec(A.volume || ""); return id ? { coordinates: { volume_uuid: id[1], scale_factor: many } } : {}; };  // the scan, in the words of VC3D's object store
 function identity(text) {  // a UUID made of a text, so that the same marks have the same one
@@ -746,7 +782,7 @@ function collected() {  // all marks as point collections of VC3D, in voxels of 
   return { vc_pointcollections_json_version: "1", voxel_size_um: A.um, ...frameOf(1), collections: out };
 }
 const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(collected())); } catch { /* a browser that keeps nothing */ } };
-S.mark = async m => { const r = await set_(m); if (r) keep(); return r; };
+S.mark = async m => { const r = await set_(m); if (r) keep(); if (r && r.way && m.name) LINES.set(m.name, { points: m.points, way: r.way, hold: r.hold }); return r; };
 S.undo = async k => { const r = await undo_(k); if (r) keep(); return r; };
 S.save = () => { give(`${A.scroll}_marks.json`, new Blob([JSON.stringify(collected())], { type: "application/json" })); return kept.filter(Boolean).length; };
 if (A.send) S.send = async () => {  // a form on GitHub with the marks in it; too many for an address go through the clipboard. Answers how many, and whether to paste
@@ -757,13 +793,19 @@ if (A.send) S.send = async () => {  // a form on GitHub with the marks in it; to
   window.open(paste ? form(say("What was wrong there, if you like:") + "(Click here and press Ctrl+V: the marks are in your clipboard.)\n") : all, "_blank", "noopener"); return { n, paste };
 };
 const LIFT = [0.8, 2.2], fibreName = c => (c.filename || (c.uuid || "fibre") + ".json").split("/").pop(), voxelsOf = c => A.unit / (c.voxel_size_um || A.um / ((c.coordinates || {}).scale_factor || 1));  // voxels of its file in one of the run
+function setByPeople(c) {  // the line between the outermost points that somebody has set; beyond them VC3D goes on by itself. As set_by_people() in src/tl_marks.py
+  const line = c.line_points || []; if (!c.control_points) return line; const far = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  const at = c.control_points.map(q => { const p = q.position || q; let best = 0; line.forEach((v, i) => { if (far(v, p) < far(line[best], p)) best = i; }); return best; });
+  return at.length > 1 ? line.slice(Math.min(...at), Math.max(...at) + 1) : [];
+}
 function fibreLine(c) {  // a fibre that was traced in VC3D: a point every half millimetre, moved from its layer onto the detected surface. As in src/tl_marks.py
-  const line = c.line_points || [], f = voxelsOf(c), mm = A.unit / f / 1000, step = line.slice(1).map((v, i) => Math.hypot(v[0] - line[i][0], v[1] - line[i][1], v[2] - line[i][2]) * mm), all = step.reduce((s, v) => s + v, 0);
-  const lift = LIFT[line.slice(1).reduce((s, v, i) => s + Math.abs(v[2] - line[i][2]), 0) * mm > 0.7 * all ? 1 : 0], points = []; let way = Infinity;
-  line.forEach((v, k) => {
-    if (k) way += step[k - 1]; if (way < 0.5) return; way = 0; const [z, y, x] = [2, 1, 0].map(i => (v[i] + 0.5) / f - 0.5), i = under(z, y, x, lift), o = coreAt(z), r = Math.max(1e-3, Math.hypot(y - o[1], x - o[0]));
+  const line = setByPeople(c), f = voxelsOf(c), mm = A.unit / f / 1000, step = line.slice(1).map((v, i) => Math.hypot(v[0] - line[i][0], v[1] - line[i][1], v[2] - line[i][2]) * mm), all = step.reduce((s, v) => s + v, 0);
+  const lift = LIFT[line.slice(1).reduce((s, v, i) => s + Math.abs(v[2] - line[i][2]), 0) * mm > 0.7 * all ? 1 : 0], points = [], on = new Set(); let way = 0, at = 0;
+  for (let to = 0; line.length && to < all + 0.5; to += 0.5) { while (at < line.length - 1 && way < to) way += step[at++]; on.add(at); }
+  for (const k of on) {
+    const v = line[k], [z, y, x] = [2, 1, 0].map(i => (v[i] + 0.5) / f - 0.5), i = under(z, y, x, lift), o = coreAt(z), r = Math.max(1e-3, Math.hypot(y - o[1], x - o[0]));
     points.push(i < 0 ? [z, y - lift * (y - o[1]) / r, x - lift * (x - o[0]) / r] : [z - lift * Q.nz[i] / 127, y - lift * Q.ny[i] / 127, x - lift * Q.nx[i] / 127]);
-  });
+  }
   return points;
 }
 function fibreLinks(some) {  // where two of them meet: one winding, or two neighbours, then the fibre along the scroll lies further in. Those that VC3D has set by itself are left out. As links() in src/tl_marks.py
@@ -777,17 +819,17 @@ function fibreLinks(some) {  // where two of them meet: one winding, or two neig
   return [...out.values()];
 }
 function meeting({ ends, more }, lines) {  // such a link as a mark: each end is tied to where the mark of the fibre runs, not to the nearest sheet. null: one of the two is on no sheet there
-  const points = [], nodes = [];
+  const points = [], nodes = [], holds = [];
   for (const [name, p] of ends) {
-    const { points: line, way } = lines.get(name), far = line.map(q => Math.hypot(...q.map((v, i) => v - p[i]))), j = far.indexOf(Math.min(...far));
+    const { points: line, way, hold } = lines.get(name), far = line.map(q => Math.hypot(...q.map((v, i) => v - p[i]))), j = far.indexOf(Math.min(...far));
     const near = [j - 2, j - 1, j, j + 1, j + 2].filter(i => i >= 0 && i < line.length && way[i] >= 0).sort((a, b) => far[a] - far[b])[0]; if (near === undefined) return null;
-    points.push(line[near]); nodes.push(way[near]);
+    points.push(line[near]); nodes.push(way[near]); holds.push({ hub: hold.hub, want: hold.wants[near] });
   }
-  return { points, nodes, numbers: more ? [0, more] : null, name: ends.map(e => e[0]).join(" and "), all_round: false, parts: null };
+  return { points, nodes, holds, numbers: more ? [0, more] : null, name: ends.map(e => e[0]).join(" and "), all_round: false, parts: null };
 }
-S.open = async text => {  // point collections of VC3D, also those of turnlinks.py live, or traced fibres. Answers how many are set, and how many lie on no sheet
-  const c = JSON.parse(text), f = A.unit / (c.voxel_size_um || A.um), out = { set: 0, not: 0 }, marks = [], traced = { vc3d_fiber: [c], vc3d_fiber_collection: c.point_collections || [] }[c.type] || [], lines = new Map();
-  const set = async m => { const r = m && await S.mark(m); if (r && r.first !== undefined) out.first = r.first; r && !r.gone ? out.set++ : out.not++; if (r && r.way) lines.set(m.name, { points: m.points, way: r.way }); };
+S.inside = text => {  // the marks in a file: point collections of VC3D, also those of turnlinks.py live, or traced fibres
+  if (text.startsWith("SQLite")) throw new Error("this is the store of VC3D itself. This page reads what VC3D writes with Fibers, Export");
+  const c = JSON.parse(text), f = A.unit / (c.voxel_size_um || A.um), marks = [], traced = { vc3d_fiber: [c], vc3d_fiber_collection: c.point_collections || [] }[c.type] || [];
   for (const q of traced) { const points = fibreLine(q); if (points.length > 1) marks.push({ points, numbers: null, name: fibreName(q), all_round: false, parts: null, traced: true }); }
   for (const q of Object.values(c.collections || {})) {
     if ((q.name || "").startsWith("TurnLinks:")) continue;  // places to look at (turnlinks.py live --places), no marks
@@ -797,9 +839,45 @@ S.open = async text => {  // point collections of VC3D, also those of turnlinks.
     if (whole && last && last.whole === whole) { last.points.push(...points); last.numbers = one || !last.numbers ? null : [...last.numbers, ...w]; last.parts.push(p.length); }  // the same count at several heights is one mark
     else marks.push({ whole, points, numbers: one ? null : w, name: whole || q.name || "", all_round: Boolean((q.metadata || {}).all_round) || /all round\s*$/i.test(q.name || ""), parts: whole ? [p.length] : null, traced: Boolean((q.metadata || {}).traced) });
   }
-  for (const m of marks) await set(m);
-  for (const q of fibreLinks(traced.filter(q => lines.has(fibreName(q))))) await set(meeting(q, lines));
-  return out;
+  return { marks, traced };
+};
+const signOf = m => JSON.stringify([m.name, m.numbers, m.points.map(p => p.map(v => Math.round(100 * v)))]);
+function contents(text) {  // the marks of a file, and then the links between its fibres, each under what makes it this one
+  const { marks, traced } = S.inside(text); return new Map([...marks.map(m => [signOf(m), { m }]), ...fibreLinks(traced).map(q => [JSON.stringify(q), { q }])]);
+}
+const putIn = ({ m, q }) => q ? q.ends.every(e => LINES.has(e[0])) ? S.mark(meeting(q, LINES) || { points: [] }) : undefined : S.mark(m);  // undefined: a link to a fibre that is not in
+const apartFrom = (before, first, last) => { const now = numberOf(); let n = 0; for (let i = 0; i < now.length; i++) if (now[i] - last !== before[i] - first) n++; return n; };
+S.open = async text => {  // sets them all, and the links between the fibres. Answers how many are set, how many lie on no sheet, and how many pieces have another number
+  await loaded; const out = { set: 0, not: 0, moved: 0 }, before = Int32Array.from(numberOf()), first = A.first;
+  for (const what of contents(text).values()) { const r = await putIn(what); if (r === undefined) continue; if (r && r.first !== undefined) out.first = r.first; r && !r.gone ? out.set++ : out.not++; }
+  out.moved = apartFrom(before, first, out.first ?? first); return out;
+};
+// ---- a file that the browser may look into again: what is saved in it later comes in by itself, as with turnlinks.py live --watch
+const MUCH = 0.03; let FILE = null;  // MUCH: as in src/tl_live.py. FILE: { handle, stamp, had, bad }; had: what was in it the last time, and which mark it is
+S.follow = (handle, text, stamp) => {  // text: what was in it when it was taken in
+  const had = new Map([...contents(text)].map(([key, { q }]) => [key, kept.findLastIndex(k => k && (q ? k.name === q.ends.map(e => e[0]).join(" and ") : signOf(k) === key))])); FILE = { handle, stamp, had, bad: 0 }; return handle.name;
+};
+S.saved = async () => {  // what has come into it and gone out of it since then; at: where to look. null: nothing
+  if (!FILE) return null; const f = await FILE.handle.getFile(); if (f.lastModified === FILE.stamp) return null; let now;
+  try { now = contents(await f.text()); } catch (e) { if (++FILE.bad === 5) throw e; return null; }  // it is still being written: once more in a second
+  FILE.bad = 0; const stamp = f.lastModified, fresh = [...now].filter(([key]) => !FILE.had.has(key)), gone = [...FILE.had.keys()].filter(key => !now.has(key)), marks = fresh.filter(e => e[1].m);
+  if (!fresh.length && !gone.length) { FILE.stamp = stamp; return null; }
+  return { fresh, gone, stamp, at: marks.length === 1 ? await S.slip(marks[0][1].m) : null };
+};
+S.takes = async ({ fresh, gone, stamp }) => {  // first out, then in: a fibre that has been changed is both
+  FILE.stamp = stamp;
+  const t0 = performance.now(), before = Int32Array.from(numberOf()), first = A.first, r = { file: FILE.handle.name, came: 0, went: 0, left: 0, torn: 0, first, at: null, much: null }; let most = 0;
+  const done = q => { if (q && q.first !== undefined) r.first = q.first; return q && !q.gone ? 1 : 0; };
+  for (const key of gone) { const k = FILE.had.get(key); FILE.had.delete(key); if (k >= 0 && kept[k]) r.went += done(await S.undo(k)); }
+  for (const [key, what] of fresh) {
+    const at = what.m ? await S.slip(what.m) : what.q.ends[0][1], q = await putIn(what), ok = done(q); FILE.had.set(key, ok ? q.mark : -1); r.came += ok;
+    if (ok && q.changed > most) { most = q.changed; r.at = at; r.much = most > MUCH * A.pieces ? [what.m ? what.m.name : what.q.ends.map(e => e[0]).join(" and "), most] : null; }
+  }
+  r.changed = apartFrom(before, first, r.first); r.seconds = (performance.now() - t0) / 1000; return r;
+};
+S.slip = async m => {  // where the numbers part with what a mark says, else its middle: the place to look at
+  await loaded; const parts = partsOf(m.points, m.traced ? follow(m.points) : m.points.map(p => under(...p)), m.numbers);
+  return m.points[parts.length ? parts[0][1] : m.points.length >> 1];
 };
 S.restore = async () => { await loaded; let old = null; try { old = localStorage.getItem(KEEP); } catch { /* nothing kept */ } return old ? S.open(old) : null; };
 S.surface = async () => {
@@ -1205,12 +1283,24 @@ async function after(r, set = true) {  // the numbers have changed: the section,
   if (more) $("what").insertAdjacentHTML("beforeend", ` Red dots in this plane: ${N(Math.abs(more))} ${more < 0 ? "fewer" : "<b>more</b>"}.`);
   if (rings) $("what").insertAdjacentHTML("beforeend", " New dots here have a ring."); draw();
 }
-async function news() {  // something has come from the file of VC3D that is being watched, or has gone out of it
+let touched = -1e9; for (const k of ["pointerdown", "wheel", "keydown"]) addEventListener(k, () => { touched = performance.now(); }, { capture: true, passive: true });
+async function news() {  // something has come from the file of VC3D that is being watched, or has gone out of it. If nobody is busy in the page, it goes to where most has changed
   if (busy || trying) return; const r = await S.news().catch(() => null); if (!r || r.turn === A.news || busy) return;
-  busy = true; A.news = r.turn; core(r); await load(); const q = [r.came && `${N(r.came)} in`, r.went && `${N(r.went)} out`, r.left && `${N(r.left)} still to come`].filter(Boolean).join(", ");
+  busy = true; A.news = r.turn; await came(r, r.at && idle());
+}
+const idle = () => !points.length && !offer && performance.now() - touched > 4000;
+async function again() {  // the page without a server: the file that was dropped on it has been saved once more
+  if (busy || trying) return; let q = null; try { q = await S.saved(); if (!q || busy) return; } catch (e) { $("time").textContent = "Not read"; $("what").textContent = e.message; return; }
+  busy = true; try {
+    if (q.at && idle()) { leave(); guide = null; say(); await Promise.race([visit([Math.round(q.at[0]), q.at[2], q.at[1]]), wait(6000)]); await wait(700); }  // so that one sees what the only new mark changes
+    const r = await patient(S.takes(q)); await came(r, r.at && !q.at && idle());
+  } finally { busy = false; }
+}
+async function came(r, there) {  // there: the page goes to where most has changed
+  core(r); if (there) { leave(); guide = null; say(); await Promise.race([visit([Math.round(r.at[0]), r.at[2], r.at[1]]), wait(6000)]); } else await load(); const q = [r.came && `${N(r.came)} in`, r.went && `${N(r.went)} out`, r.left && `${N(r.left)} still to come`].filter(Boolean).join(", ");
   $("time").textContent = r.seconds < 1 ? (1000 * r.seconds).toFixed(0) + " ms" : r.seconds.toFixed(1) + " s";
-  $("what").innerHTML = `<b></b>: ${q}. ` + (r.changed ? `<b>${N(r.changed)} pieces of sheet</b> have another number now.` : "No number had to change."); $("what").firstElementChild.textContent = r.file;
-  await after(r, false); busy = false;
+  $("what").innerHTML = `<b></b>: ${q}. ` + (r.changed ? `<b>${N(r.changed)} pieces of sheet</b> have another number now.` : "No number had to change.") + (r.much ? ` <b>One mark alone has moved ${Math.round(100 * r.much[1] / A.pieces)} % of the scroll</b>, which is a lot: <span></span>. Is it right? “Remove” in the list takes it away.` : ""); $("what").firstElementChild.textContent = r.file; if (r.much) $("what").querySelector("span").textContent = r.much[0];
+  if (!there) await after(r, false); busy = false;
 }
 async function change(d, on) {  // sets a mark (again) or takes it away
   await still(); const q = d.mark, r = await patient(on ? S.mark(q.m) : S.undo(q.k)); core(r); if (!r || r.gone) { if (r) tell(r, on ? q.m : null); return false; }
@@ -1301,7 +1391,7 @@ function leave() {  // a suggestion that nobody has answered
 }
 async function visit(q) {  // a place that the address of the page names: #plane,x,y
   view = { x: q[1], y: q[2], s: 3 }; ring = [q[0], q[2], q[1]]; go(q[0]); while (!P || !K || !B) await wait(40);
-  const i = nearest(q[1], q[2], 40); if (i !== null && S.flat) lay([z, P.f[4 * i + 1], P.f[4 * i]]);
+  const i = nearest(q[1], q[2], 40); if (i !== null && S.flat) await lay([z, P.f[4 * i + 1], P.f[4 * i]]);
 }
 const FIRST = A.show || 0, whose = (WHO[FIRST] || "").replace(/^team-(\d+)-(\d+)$/, (_, y, m) => `the team’s unrolling of ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]} ${y}`);  // who has the sheet at the place where the page begins
 let guide = A.start && WHO.length ? `This sheet has holes. ${TOUCH ? `Tap “${WHO[FIRST]}” below to see it as ${whose} has it, then “Take the framed part”.` : `<b>${FIRST + 2}</b> shows it as ${whose} has it, <b>T</b> takes the framed part over, <b>S</b> saves the sheet for VC3D, <b>N</b> goes to the next doubtful place${(A.ideas || []).length ? ", <b>P</b> to one where another unrolling may help" : ""}.`}` : null;  // a page that begins at a place
@@ -1461,9 +1551,22 @@ if (S.save) {  // the page without a server, for work
     const r = await S.send(); $("time").textContent = r.n ? "Send marks" : "No marks yet";
     $("what").textContent = !r.n ? "" : r.paste ? "A form on GitHub is open, and your marks are in the clipboard. Paste them there with Ctrl+V." : "A form on GitHub is open, with your marks in it. Nothing is sent before you press the button there.";
   };
-  $("file").onchange = async e => { for (const f of e.target.files) { try { taken(await patient(S.open(await f.text()))); } catch (q) { $("time").textContent = "Not read"; $("what").textContent = `${f.name}: ${q.message}`; } } e.target.value = ""; };
+  let looks = 0; const read = async (files, handle) => { for (const f of files) { try {  // handle: where the browser lets the page look into the file again later
+    const text = await f.text(), { marks } = S.inside(text), stamp = f.lastModified; await (marks.length === 1 && !busy ? alone(marks[0]) : S.open(text).then(taken)); const h = files.length === 1 && marks.length && S.follow ? await handle : null;
+    if (h && h.kind === "file") { $("what").append(` From now on this page follows ${S.follow(h, text, stamp)}: save or export into this file again, and what is new comes in by itself.`); looks ||= setInterval(again, 1000); }
+  } catch (q) { busy = false; $("time").textContent = "Not read"; $("what").textContent = `${f.name}: ${q.message}`; } } };
+  if (window.showOpenFilePicker) $("open").onclick = async () => { let h; try { h = await showOpenFilePicker({ multiple: true }); } catch (e) { if (e.name !== "AbortError") $("file").click(); return; } await read(await Promise.all(h.map(q => q.getFile())), h[0]); };
+  $("file").onchange = async e => { await read(e.target.files); e.target.value = ""; };
+  addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } });
+  addEventListener("drop", e => { const f = [...e.dataTransfer.files], q = e.dataTransfer.items[0]; if (f.length) { e.preventDefault(); read(f, q && q.getAsFileSystemHandle ? q.getAsFileSystemHandle().catch(() => null) : null); } });  // a file with fibres or marks, dropped anywhere on the page
 }
-async function taken(r) { core(r); $("time").textContent = `${r.set || "No"} mark${r.set === 1 ? "" : "s"}`; $("what").textContent = `${r.set ? "Taken in, and all numbers have followed." : r.not ? "" : "There are none in this file."}${r.not ? ` ${r.not}${r.set ? " more" : ""} lie on no sheet here.` : ""}`; if (!r.set) return; done = []; undone = []; await load(); colours(true); if (FL) flatWait(true); }
+async function alone(m) {  // the only mark of a file, as a fibre from VC3D: the page goes to where the numbers part with it, so that one sees what it changes
+  const p = await S.slip(m); leave(); guide = null; say(); await Promise.race([visit([Math.round(p[0]), p[2], p[1]]), wait(9000)]); await wait(700);
+  busy = true; const r = await patient(S.mark(m)); busy = false;
+  if (!r) { $("time").textContent = "No sheet there"; $("what").textContent = `${m.name}: at least two of its points must lie on a piece of sheet.`; return; }
+  ring = null; await said(r, null, m);
+}
+async function taken(r) { core(r); $("time").textContent = `${r.set || "No"} mark${r.set === 1 ? "" : "s"}`; $("what").textContent = `${r.set ? `Taken in. ${r.moved ? N(r.moved) + " pieces of sheet have another number than before." : "No number had to change."}` : r.not ? "" : "There are none in this file."}${r.not ? ` ${r.not}${r.set ? " more" : ""} lie on no sheet here.` : ""}`; if (!r.set) return; done = []; undone = []; await load(); colours(true); if (FL) flatWait(true); }
 new ResizeObserver(draw).observe($("stage"));
 if (A.examples && A.examples.length) {
   $("shows").style.display = "";
