@@ -35,6 +35,16 @@ To keep it small, the solved Scroll 1 comes without the points of its sheets. Ma
 
 It does not have the three windings yet that `PHercParis4_best` has. They come in with `turnlinks.py live FOLDER --marks docs/scroll1_three_counts.json`, in about two minutes ([what they are](https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md#a-count-that-holds-all-the-way-round)).
 
+## Where to trace next
+
+[places/](https://github.com/marttibot/turnlinks-data/tree/main/places) holds for five scrolls the 200 places where these numbers are most in doubt, as points for VC3D, the heaviest first. There one sheet has two numbers over many pieces, so a fibre that is traced along this sheet tells the program most ([what this order has saved](https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md#which-fibre-first)). In four of the scrolls the fibres that the team's annotators had traced by 26 December are worked in already, in Scroll 1 their lines and patches. So these places are still open:
+
+```
+vc_object_ingest --db project.vcobj --author YOU --point-collections PHerc1451.json
+```
+
+A double click on a point in VC3D's list goes there. The points say nothing about the right number, and TurnLinks does not take them for marks. After some new fibres `live OUT --places FILE` [makes the list anew](https://github.com/marttibot/turnlinks/blob/main/docs/USAGE.md#one-after-the-other-live).
+
 ## What is in a folder
 
 ```
@@ -54,7 +64,7 @@ PHercParis4/           the same, and
   left_out.csv         detected sheets that the published results of July and September 2026 leave out
 ```
 
-- **tifxyz**: ordinary Vesuvius Challenge surfaces, they open in VC3D. Values are level-0 voxels of the scan named in `meta.json`; -1 means no surface. One step of the grid is `1 / scale` voxels.
+- **tifxyz**: ordinary Vesuvius Challenge surfaces. In VC3D: *File > Stores > Import from Folder...*, choose the folder `windings`, press *New* beside *UUID namespace*, leave the tick at *Bind* and type the scale 1. (If `coordinates` stands in a `meta.json`, the folder says itself to which scan it belongs, and the tick can go.) Values are level-0 voxels of the scan named in `meta.json`; -1 means no surface. One step of the grid is `1 / scale` voxels.
 - **New scans.** The surfaces of PHerc1447 lie on the volume `20250521151220` (8.64 µm). On 23 December 2026 the team published new reconstructions of 19 scans, this one among them, in which the papyrus sits up to 73 slices lower. [HARMOS](https://github.com/AndreasHad04/vctomo-align), [scroll-relink](https://github.com/milosontheGIT/scroll-relink) and [carryover](https://github.com/vidigoat/carryover) move tifxyz folders between the two. Our other five scrolls are numbered on scans at 2.4 µm, which are not among the 19.
 - **support.tif** says what a vertex rests on: 2 a detected sheet with this number, 3 a detected sheet with another number (the sheets all around it overrule it), 1 no detected sheet, the surface follows its neighbours, 0 nothing.
 - **trust.tif** says how likely it is, in percent, that the winding has kept to its sheet there. It is an estimate; [SURFACES.md](https://github.com/marttibot/turnlinks/blob/main/docs/SURFACES.md) shows how good it is on Scroll 1. For strict work use only `support == 2` and `trust >= 90`.
