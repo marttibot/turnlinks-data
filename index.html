@@ -37,6 +37,7 @@
   .text strong { font-size: 19px; }
   .text span { color: #a8a399; font-size: 15px; }
   .do { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  video { display: block; width: 100%; height: auto; margin-top: 22px; border: 1px solid #2c2f33; border-radius: 12px; background: #141517; }
   footer { margin-top: 56px; color: #8f8a81; font-size: 14.5px; max-width: 60rem; }
 </style>
 </head>
@@ -46,24 +47,33 @@
 <p>Carbonised rolls from Herculaneum, unrolled in the computer. TurnLinks gives every piece of detected papyrus the number of its winding. When somebody sets a mark or traces a fibre, all numbers of the scroll follow within seconds.</p>
 <nav><a href="https://github.com/marttibot/turnlinks">Code and results</a><a href="https://github.com/marttibot/turnlinks-data">Data</a><a href="https://github.com/marttibot/turnlinks/blob/main/docs/WALKTHROUGH.md">Five minutes with a solved scroll</a></nav>
 
+<h2>Trace a fibre, and the whole scroll follows</h2>
+<p>PHerc. MANB as one sheet. The 421 fibres (yellow) that the annotators of the Vesuvius Challenge team have traced in it come in one after the other, in the order in which they were traced. Orange papyrus has moved to the next winding further out, blue to the next one further in. Sheet switches along them: 144 before the first fibre, none after the last.</p>
+<video src="manb_fibres.mp4" poster="manb_fibres.jpg" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="A film: traced fibres appear on the unrolled sheet of PHerc. MANB, and regions of the sheet change to another winding"></video>
+
 <h2>Look at a whole scroll</h2>
-<p>Each as one sheet to scroll along, and as a roll that opens. Read as you go, also on a phone.</p>
+<p>Each as one sheet to scroll along, and as a roll that opens. They load as you go, also on a phone.</p>
 <ul class="grid">
 <li class="card"><a href="p0139/"><img src="p0139/preview.jpg" width="1200" height="630" alt="A cut through PHerc. 139 with all windings, and eight windings of its papyrus laid flat"></a><div class="text"><strong>PHerc. 139</strong><span>126 windings, 13,560 cm² of papyrus</span><div class="do"><a href="p0139/">Scroll along the sheet</a><a href="p0139/open.html">Roll it open</a></div></div></li>
-<li class="card"><a href="p1451/"><img src="p1451/preview.jpg" width="1200" height="630" alt="A cut through PHerc. 1451 with all windings, and a part of its papyrus laid flat"></a><div class="text"><strong>PHerc. 1451</strong><span>89 windings, 4,670 cm², without its lowest 1.7 cm</span><div class="do"><a href="p1451/">Scroll along the sheet</a><a href="p1451/open.html">Roll it open</a></div></div></li>
-<li class="card"><a href="manb/"><img src="manb/preview.jpg" width="1200" height="630" alt="A cut through PHerc. MANB with all windings, and a part of its papyrus laid flat"></a><div class="text"><strong>PHerc. MANB</strong><span>60 windings, 5,960 cm²</span><div class="do"><a href="manb/">Scroll along the sheet</a><a href="manb/open.html">Roll it open</a></div></div></li>
-<li class="card"><a href="p0332/"><img src="p0332/preview.jpg" width="1200" height="630" loading="lazy" alt="A cut through PHerc. 332 with all windings, and a part of its papyrus laid flat"></a><div class="text"><strong>PHerc. 332</strong><span>74 windings, 1,810 cm²</span><div class="do"><a href="p0332/">Scroll along the sheet</a><a href="p0332/open.html">Roll it open</a></div></div></li>
-<li class="card"><a href="https://marttibot.github.io/turnlinks/scroll1/"><img src="https://marttibot.github.io/turnlinks/scroll1/preview.jpg" width="1200" height="630" loading="lazy" alt="The sheet of Scroll 1 rolling itself up"></a><div class="text"><strong>Scroll 1, with its writing</strong><span>138 windings, 19,150 cm², numbered without any mark</span><div class="do"><a href="https://marttibot.github.io/turnlinks/scroll1/">Scroll along the sheet</a><a href="https://marttibot.github.io/turnlinks/scroll1/open.html">Roll it open</a></div></div></li>
+<li class="card"><a href="p1451/"><img src="p1451/preview.jpg" width="1200" height="630" alt="A cut through PHerc. 1451 with all windings, and a part of its papyrus laid flat"></a><div class="text"><strong>PHerc. 1451</strong><span>92 windings, 4,710 cm², without its lowest 1.7 cm</span><div class="do"><a href="p1451/">Scroll along the sheet</a><a href="p1451/open.html">Roll it open</a></div></div></li>
+<li class="card"><a href="manb/"><img src="manb/preview.jpg" width="1200" height="630" alt="A cut through PHerc. MANB with all windings, and a part of its papyrus laid flat"></a><div class="text"><strong>PHerc. MANB</strong><span>60 windings, 6,000 cm²</span><div class="do"><a href="manb/">Scroll along the sheet</a><a href="manb/open.html">Roll it open</a></div></div></li>
+<li class="card"><a href="p0332/"><img src="p0332/preview.jpg" width="1200" height="630" loading="lazy" alt="A cut through PHerc. 332 with all windings, and a part of its papyrus laid flat"></a><div class="text"><strong>PHerc. 332</strong><span>74 windings, 1,830 cm²</span><div class="do"><a href="p0332/">Scroll along the sheet</a><a href="p0332/open.html">Roll it open</a></div></div></li>
+<li class="card"><a href="https://marttibot.github.io/turnlinks/scroll1/"><img src="https://marttibot.github.io/turnlinks/scroll1/preview.jpg" width="1200" height="630" loading="lazy" alt="The sheet of Scroll 1 rolling itself up"></a><div class="text"><strong>Scroll 1, with its writing</strong><span>138 windings, 19,150 cm², without its lowest 2.4 cm, numbered without any mark</span><div class="do"><a href="https://marttibot.github.io/turnlinks/scroll1/">Scroll along the sheet</a><a href="https://marttibot.github.io/turnlinks/scroll1/open.html">Roll it open</a></div></div></li>
 </ul>
 
 <h2>Correct one yourself</h2>
 <p>Each page holds a solved scroll and the solver. Nothing to install, and nothing is sent by itself. They need a computer, not a phone.</p>
 <ul class="grid wide">
-<li class="card"><a href="scroll1_slab/"><img src="scroll1_slab/preview.jpg" width="1200" height="630" loading="lazy" alt="The page on 18 mm of Scroll 1: the scan with coloured windings, and a sheet laid flat below it"></a><div class="text"><strong>18 mm of Scroll 1, with the writing</strong><span>Press 7, then T: a torn sheet closes, and 192,599 pieces of sheet have another number. 66 MB to begin with, 2 GB of free memory</span><div class="do"><a href="scroll1_slab/">Open it</a></div></div></li>
-<li class="card"><a href="pherc0332/"><img src="pherc0332/preview.jpg" width="1200" height="630" loading="lazy" alt="The page on the whole of PHerc0332: the scan with coloured windings"></a><div class="text"><strong>The whole of PHerc. 332</strong><span>1.4 million pieces of sheet. 45 MB to begin with, 1 GB of free memory</span><div class="do"><a href="pherc0332/">Open it</a><a href="https://marttibot.github.io/turnlinks/live/">or a small slab of Scroll 1, with marks of people</a></div></div></li>
+<li class="card"><a href="scroll1_slab/"><img src="scroll1_slab/preview.jpg" width="1200" height="630" loading="lazy" alt="The page on 18 mm of Scroll 1: the scan with coloured windings, and a sheet laid flat below it"></a><div class="text"><strong>18 mm of Scroll 1, with the writing</strong><span>Press 7, then T: a torn sheet is taken over from the team's segments of July, and 192,599 pieces of sheet have another number. 66 MB to begin with, 2 GB of free memory</span><div class="do"><a href="scroll1_slab/">Open it</a></div></div></li>
+<li class="card"><a href="pherc0332/"><img src="pherc0332/preview.jpg" width="1200" height="630" loading="lazy" alt="The page on the whole of PHerc0332: the scan with coloured windings"></a><div class="text"><strong>The whole of PHerc. 332</strong><span>Click on sheets, or drop a fibre from VC3D onto the page and see what it changes. 45 MB to begin with, 1 GB of free memory</span><div class="do"><a href="pherc0332/">Open it</a><a href="https://marttibot.github.io/turnlinks/live/">or a small slab of Scroll 1, with marks of people</a></div></div></li>
 </ul>
 
-<footer>The four scrolls above Scroll 1 were numbered without annotation and then corrected with the fibres that annotators of the Vesuvius Challenge team have traced; in PHerc. 139 and 1451 other published unrollings had a say, too. Where no sheet was detected, a surface follows its neighbours; it is pale there. Scans, surface predictions and fibres: Vesuvius Challenge, CC BY-NC 4.0. A technical test, without any reading of a text.</footer>
+<footer>The four scrolls above Scroll 1 were numbered without annotation and then corrected with the fibres that annotators of the Vesuvius Challenge team have traced; in PHerc. 139, 332 and 1451 other published unrollings had a say, too, and in PHerc. 332 the winding numbers that the team has given to some fibres. Where no sheet was detected, a surface follows its neighbours; it is pale there. Scans, surface predictions and fibres: Vesuvius Challenge, CC BY-NC 4.0. A technical test, without any reading of a text.</footer>
 </main>
+<script>
+// the film runs by itself while it is on the screen, unless the reader wants less motion
+const film = document.querySelector("video");
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) new IntersectionObserver(q => q[0].isIntersecting ? film.play().catch(() => {}) : film.pause(), { threshold: 0.4 }).observe(film);
+</script>
 </body>
 </html>
