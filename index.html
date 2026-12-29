@@ -23,12 +23,13 @@
   main { max-width: 1240px; margin: 0 auto; padding: clamp(28px, 6vw, 72px) clamp(16px, 4vw, 40px) 64px; }
   h1 { font-size: clamp(30px, 4.6vw, 52px); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 16px; text-wrap: balance; }
   h2 { font-size: clamp(21px, 2.4vw, 28px); letter-spacing: -0.01em; margin: 56px 0 6px; }
+  h2.first { margin-top: 34px; }
   p { margin: 0; max-width: 46rem; color: #bdb8af; }
   a { color: #ffd24a; text-underline-offset: 3px; }
   a:focus-visible { outline: 2px solid #ffd24a; outline-offset: 3px; border-radius: 4px; }
   nav { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px 22px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr)); gap: 22px; margin: 22px 0 0; padding: 0; list-style: none; }
-  .wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); }
+  .wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
   .card { display: flex; flex-direction: column; background: #1c1e21; border: 1px solid #2c2f33; border-radius: 12px; overflow: hidden; }
   .card > a:first-child { display: block; background: #101113; }
   .card img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; }
@@ -45,8 +46,17 @@
 <main>
 <h1>Whole scrolls that stay correctable</h1>
 <p>Carbonised rolls from Herculaneum, unrolled in the computer. TurnLinks gives every piece of detected papyrus the number of its winding. When somebody sets a mark or traces a fibre, all numbers of the scroll follow within seconds.</p>
-<p>An example, on the Vesuvius Challenge team's own benchmark of PHerc. 332: in max-unroll, an automatic unrolling by SuperOptimizer, 50.0 % of the points of a test fibre of the team lie on a wrong winding, in the mean of its 22 test fibres. After TurnLinks has worked other traced fibres of the team into it, with their winding numbers, it is 24.2 %. <a href="https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md#the-teams-benchmark-for-every-unrolling">How that was asked</a></p>
 <nav><a href="https://github.com/marttibot/turnlinks">Code and results</a><a href="https://github.com/marttibot/turnlinks-data">Data</a><a href="https://github.com/marttibot/turnlinks/blob/main/docs/WALKTHROUGH.md">Five minutes with a solved scroll</a></nav>
+
+<h2 class="first">Correct one yourself</h2>
+<p>Each page holds a solved scroll, or 18 mm of one, and the solver. Nothing to install, and nothing is sent by itself. They need a computer, not a phone.</p>
+<ul class="grid wide">
+<li class="card"><a href="scroll1_slab/"><img src="scroll1_slab/preview.jpg" width="1200" height="630" alt="The page on 18 mm of Scroll 1: the scan with coloured windings, and a sheet laid flat below it"></a><div class="text"><strong>18 mm of Scroll 1, with the writing</strong><span>Press 7, then T: a torn sheet is taken over from the team's segments of July, and 192,599 pieces of sheet have another number. 66 MB to begin with, 2 GB of free memory</span><div class="do"><a href="scroll1_slab/">Open it</a></div></div></li>
+<li class="card"><a href="pherc0332/"><img src="pherc0332/preview.jpg" width="1200" height="630" alt="The page on the whole of PHerc0332 after a mark: the scan with coloured windings, and the answer beside it"></a><div class="text"><strong>The whole of PHerc. 332</strong><span>Click on sheets, or drop a fibre from VC3D onto the page and see what it changes. 45 MB to begin with, 1 GB of free memory</span><div class="do"><a href="pherc0332/">Open it</a><a href="https://marttibot.github.io/turnlinks/live/">or a small slab of Scroll 1, with marks of people</a></div></div></li>
+</ul>
+
+<h2>Measured on the team's own benchmark</h2>
+<p>PHerc. 332: in max-unroll, an automatic unrolling by SuperOptimizer, 50.0 % of the points of a test fibre of the team lie on a wrong winding (the mean of its 22 test fibres). After TurnLinks has worked other traced fibres of the team into it, with their winding numbers, it is 24.2 %. <a href="https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md#the-teams-benchmark-for-every-unrolling">How this was measured</a></p>
 
 <h2>Trace a fibre, and the whole scroll follows</h2>
 <p>PHerc. MANB as one sheet. The 421 fibres (yellow) that the annotators of the Vesuvius Challenge team have traced in it come in one after the other, in the order in which they were traced. Orange papyrus has moved to the next winding further out, blue to the next one further in. Sheet switches along them: 144 before the first fibre, none after the last.</p>
@@ -60,13 +70,6 @@
 <li class="card"><a href="manb/"><img src="manb/preview.jpg" width="1200" height="630" alt="A cut through PHerc. MANB with all windings, and a part of its papyrus laid flat"></a><div class="text"><strong>PHerc. MANB</strong><span>61 windings, 6,010 cm²</span><div class="do"><a href="manb/">Scroll along the sheet</a><a href="manb/open.html">Roll it open</a></div></div></li>
 <li class="card"><a href="p0332/"><img src="p0332/preview.jpg" width="1200" height="630" loading="lazy" alt="A cut through PHerc. 332 with all windings, and a part of its papyrus laid flat"></a><div class="text"><strong>PHerc. 332</strong><span>74 windings, 1,830 cm²</span><div class="do"><a href="p0332/">Scroll along the sheet</a><a href="p0332/open.html">Roll it open</a></div></div></li>
 <li class="card"><a href="https://marttibot.github.io/turnlinks/scroll1/"><img src="https://marttibot.github.io/turnlinks/scroll1/preview.jpg" width="1200" height="630" loading="lazy" alt="The sheet of Scroll 1 rolling itself up"></a><div class="text"><strong>Scroll 1, with its writing</strong><span>138 windings, 19,150 cm², without its lowest 2.4 cm, numbered without any mark</span><div class="do"><a href="https://marttibot.github.io/turnlinks/scroll1/">Scroll along the sheet</a><a href="https://marttibot.github.io/turnlinks/scroll1/open.html">Roll it open</a></div></div></li>
-</ul>
-
-<h2>Correct one yourself</h2>
-<p>Each page holds a solved scroll, or 18 mm of one, and the solver. Nothing to install, and nothing is sent by itself. They need a computer, not a phone.</p>
-<ul class="grid wide">
-<li class="card"><a href="scroll1_slab/"><img src="scroll1_slab/preview.jpg" width="1200" height="630" loading="lazy" alt="The page on 18 mm of Scroll 1: the scan with coloured windings, and a sheet laid flat below it"></a><div class="text"><strong>18 mm of Scroll 1, with the writing</strong><span>Press 7, then T: a torn sheet is taken over from the team's segments of July, and 192,599 pieces of sheet have another number. 66 MB to begin with, 2 GB of free memory</span><div class="do"><a href="scroll1_slab/">Open it</a></div></div></li>
-<li class="card"><a href="pherc0332/"><img src="pherc0332/preview.jpg" width="1200" height="630" loading="lazy" alt="The page on the whole of PHerc0332: the scan with coloured windings"></a><div class="text"><strong>The whole of PHerc. 332</strong><span>Click on sheets, or drop a fibre from VC3D onto the page and see what it changes. 45 MB to begin with, 1 GB of free memory</span><div class="do"><a href="pherc0332/">Open it</a><a href="https://marttibot.github.io/turnlinks/live/">or a small slab of Scroll 1, with marks of people</a></div></div></li>
 </ul>
 
 <footer>The four scrolls above Scroll 1 were numbered without annotation and then corrected with the fibres that annotators of the Vesuvius Challenge team have traced; in PHerc. 139, 332 and 1451 other published unrollings had a say, too, and in PHerc. 332 the winding numbers that the team has given to some fibres. Where no sheet was detected, a surface follows its neighbours; it is pale there. Scans, surface predictions and fibres: Vesuvius Challenge, CC BY-NC 4.0. A technical test, without any reading of a text.</footer>

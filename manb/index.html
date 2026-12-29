@@ -95,6 +95,7 @@ const lines = on => { paper.classList.toggle("marked", on); $("lines").setAttrib
 if (D.outline) { $("lines").hidden = false; lines(location.hash.includes("lines")); $("lines").onclick = () => { lines(!paper.classList.contains("marked")); show(); }; }
 
 function size(next, at = 0.5) {  // at: the place in the window that stays where it is
+  if (!sheet.clientHeight) return;  // a window that is too low
   const mid = (sheet.scrollLeft + sheet.clientWidth * at) / scale, up = (sheet.scrollTop + sheet.clientHeight / 2) / scale;
   scale = Math.min(2, Math.max(Math.min(1, sheet.clientHeight / D.H * 0.6), next));
   paper.style.width = D.W * scale + "px"; paper.style.height = D.H * scale + "px";
@@ -167,11 +168,15 @@ $("first").onclick = () => sheet.scrollTo({ left: 0 }); $("last").onclick = () =
 const metres = D.W * D.mm / 1000;
 for (let m = 0; m <= metres - 0.2; m++) { const i = document.createElement("i"); i.style.left = (D.outer ? m / metres : 1 - m / metres) * 100 + "%"; i.textContent = m ? m + " m" : "0"; $("marks").append(i); }
 addEventListener("resize", () => { size(scale); drawSure(); });
-show(); size(sheet.clientHeight / D.H);  // the texts below have their height now
 const place = parseFloat(location.hash.slice(1));
-drawSure();
-sheet.scrollLeft = (place ? place / D.mm : D.W * (D.outer ? 0.9 : 0.1)) * scale - sheet.clientWidth / 2;  // else near the core, where the sheet is whole
-show();
+function begin() {
+  show(); if (!sheet.clientHeight) return addEventListener("resize", begin, { once: true });  // when the window has a height
+  size(sheet.clientHeight / D.H);  // the texts below have their height now
+  drawSure();
+  sheet.scrollLeft = (place ? place / D.mm : D.W * (D.outer ? 0.9 : 0.1)) * scale - sheet.clientWidth / 2;  // else near the core, where the sheet is whole
+  show();
+}
+begin();
 </script>
 </body>
 </html>
