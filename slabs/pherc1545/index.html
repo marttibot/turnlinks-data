@@ -380,11 +380,11 @@ function coreAt(z) {
 }
 const turn = (x, y, z) => { const o = coreAt(z); return Math.atan2(y - o[1], x - o[0]) / (2 * Math.PI); };
 const steps = a => A.sense * Math.floor(a - A.cut), turnOf = i => turn(Q.x[i], Q.y[i], Q.z[i]), near1 = d => d - Math.round(d);
-function beside(z, y, x, lift = 0) {  // the pieces of sheet at a point: how far it lies from the middle of each, and which piece. lift: so far outside of its sheet the point is expected
+function beside(z, y, x, lift = 0, high = HEIGHT) {  // the pieces of sheet at a point: how far it lies from the middle of each, and which piece. lift: so far outside of its sheet the point is expected
   const out = [], l0 = Math.floor(z / LAYER) - A.layer0;
   for (let l = Math.max(0, l0 - 1); l <= Math.min(A.layers - 1, l0 + 1); l++) for (const i of layerOf[l]) {
     const dx = x - Q.x[i], dy = y - Q.y[i]; if (Math.abs(dx) > 19 || Math.abs(dy) > 19) continue;
-    const dz = z - Q.z[i], up = (dz * Q.nz[i] + dy * Q.ny[i] + dx * Q.nx[i]) / 127, h = Math.abs(up - lift); if (h >= HEIGHT) continue;
+    const dz = z - Q.z[i], up = (dz * Q.nz[i] + dy * Q.ny[i] + dx * Q.nx[i]) / 127, h = Math.abs(up - lift); if (h >= high) continue;
     const s = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - up * up)); if (s <= BESIDE + 2) out.push([h + 0.05 * s, i]);
   }
   return out;
@@ -684,6 +684,7 @@ S.effect = async (column, most = 8) => {  // what S.take(column) would do: it is
 // The sheet that is laid flat as a surface for VC3D, made in the page.  Part of TurnLinks, MIT licence.
 // The same steps as in src/tl_segment.py, without the last one: the page does not have the single points of the sheets.
 const EVERY = 10, NEAR = 24, WIDTH = 9, START = 8, FIT = 1.5, BRIDGE = 2, PITCH = 8;  // voxels, but BRIDGE in mm
+const ROUGHLY = 1000, CLOSELY = 20, AROUND = 25, NEARBY = 6;  // so much more say have the pieces on the sheet around a place through which the surface has to go, within about AROUND voxels: for the rough sheet, and for the last voxels. NEARBY mm to either side are enough to see where it would run without them
 const FINER = [[3, 2, 12], [1, 1, 8], [0, 1, 6], [0, 0, 4]], SAY = [[0, 1], [-1, 0.1], [1, 0.1], [-2, 0.03], [2, 0.03]];
 const clip = (v, low, high) => Math.min(high, Math.max(low, v));
 const sums = (key, v, size) => { const out = new Float64Array(size); for (let i = 0; i < key.length; i++) out[key[i]] += v[i]; return out; };
@@ -706,7 +707,16 @@ function between(x, xs, ys, at, count) {  // linear, xs rises; the ends go on
   const f = (x - xs[at + a]) / Math.max(1e-12, xs[at + b] - xs[at + a]); return ys(a) * (1 - f) + ys(b) * f;
 }
 
-function roughSheet(seed, z, wideMm, highMm) {  // how far from the core the sheet lies, for every layer of windows and part of a turn
+function moreSay(some, through, hold) {  // how much say every piece has in where the sheet lies: more for those on the sheet around the pieces through which the surface has to go. As in src/tl_segment.py
+  const out = new Float64Array(some.length).fill(1);
+  for (const q of through) some.forEach((i, j) => {
+    const dz = Q.z[i] - Q.z[q], dy = Q.y[i] - Q.y[q], dx = Q.x[i] - Q.x[q]; if (Math.max(Math.abs(dz), Math.abs(dy), Math.abs(dx)) > 3 * AROUND) return;
+    const up = Math.abs(dz * Q.nz[q] + dy * Q.ny[q] + dx * Q.nx[q]) / 127, far = Math.sqrt(Math.max(0, dz * dz + dy * dy + dx * dx - up * up)); if (up < 3 + far / 8) out[j] = Math.max(out[j], 1 + hold * Math.exp(-((far / AROUND) ** 2)));
+  });
+  return out;
+}
+
+function roughSheet(seed, z, wideMm, highMm, through) {  // how far from the core the sheet lies, for every layer of windows and part of a turn
   const k = numberOf(), past = i => { const p = A.sense * (turnOf(i) - A.cut); return p - Math.floor(p); }, t0 = k[seed] + past(seed), o = coreAt(Q.z[seed]);
   const planes = highMm * 1000 / A.unit, half = wideMm * 1000 / A.unit, wide = 1.25 * Math.min(half / Math.max(1, 2 * Math.PI * Math.hypot(Q.x[seed] - o[0], Q.y[seed] - o[1])), 1.5);
   const some = [], off = [], far = [], own = []; let l0 = Infinity, l1 = -1;
@@ -719,10 +729,10 @@ function roughSheet(seed, z, wideMm, highMm) {  // how far from the core the she
   }
   if (own.length < 10) return null;
   const middle = own.map(j => far[j]).sort((a, b) => a - b), n = l1 - l0 + 1, m = Math.max(8, Math.floor(4 * wide * Math.PI * (middle[(own.length - 1) >> 1] + middle[own.length >> 1]) / 2 / 10)), step = 2 * wide / m;
-  const key = [], t = [], weight = [], r_ = [];
+  const key = [], t = [], weight = [], r_ = [], more = moreSay(some, through, ROUGHLY);  // where a number lies on two sheets, the surface goes with the one that somebody has clicked
   for (const [say, w] of SAY) for (let j = 0; j < some.length; j++) {
     const f = off[j] - say, l = Q.layer[some[j]]; if (Math.abs(f) >= wide || l < l0 || l > l1) continue;
-    key.push((l - l0) * m + clip(Math.floor((f + wide) / step), 0, m - 1)); t.push(say); weight.push(w); r_.push(far[j]);
+    key.push((l - l0) * m + clip(Math.floor((f + wide) / step), 0, m - 1)); t.push(say); weight.push(say ? w : w * more[j]); r_.push(far[j]);
   }
   const N_ = n * m, box = (a, axis, reach) => smooth(a, n, m, axis, reach); let r = null, gap = null;
   const twice = v => { let a = sums(key, v, N_); for (let i = 0; i < 2; i++) a = box(box(a, 0, 3), 1, 1); return a; };
@@ -756,25 +766,27 @@ function roughSheet(seed, z, wideMm, highMm) {  // how far from the core the she
   return { mine: own.map(j => some[j]), off: own.map(j => off[j]), l0, n, m, step, wide, y, x, long, along, planes, half, t0 };
 }
 
-function heights(R_, C_, row, col, piece, cells, order, first, by, bx, sy, sx, height, start) {  // how far the pieces around lie from every vertex: where most of them agree
-  const off = new Float64Array(R_ * C_), much = new Float64Array(R_ * C_), h = new Float64Array(4096), w = new Float64Array(4096);
+function heights(R_, C_, row, col, piece, more, cells, order, first, by, bx, sy, sx, height, start) {  // how far the pieces around lie from every vertex: where most of them agree. more: moreSay(). Answers the shift, how much there is, and how much more say it has
+  const off = new Float64Array(R_ * C_), much = new Float64Array(R_ * C_), say = new Float64Array(R_ * C_).fill(1), h = new Float64Array(4096), w = new Float64Array(4096), m = new Float64Array(4096);
   for (let r = 0; r < R_; r++) for (let c = 0; c < C_; c++) {
     const q = r * C_ + c, v = r * EVERY, u = c * EVERY, a = Math.floor(v / NEAR), b = Math.floor(u / NEAR); let n = 0;
     for (let i = Math.max(a - 1, 0); i < Math.min(a + 2, cells[0]); i++) for (let j = Math.max(b - 1, 0); j < Math.min(b + 2, cells[1]); j++) for (let e = first[i * cells[1] + j]; e < first[i * cells[1] + j + 1]; e++) {
       const k = order[e], p = piece[k], d = (row[k] - v) ** 2 + (col[k] - u) ** 2, ny = Q.ny[p] / 127, nx = Q.nx[p] / 127, up = sy[q] * ny + sx[q] * nx; if (d > NEAR * NEAR || up < 0.3 || n === 4096) continue;
-      h[n] = ((Q.z[p] - height[r]) * Q.nz[p] / 127 + (Q.y[p] - by[q]) * ny + (Q.x[p] - bx[q]) * nx) / up; w[n++] = Math.exp(-d / (2 * WIDTH * WIDTH));
+      h[n] = ((Q.z[p] - height[r]) * Q.nz[p] / 127 + (Q.y[p] - by[q]) * ny + (Q.x[p] - bx[q]) * nx) / up; m[n] = more[k]; w[n++] = Math.exp(-d / (2 * WIDTH * WIDTH));
     }
     let best = 0;
     for (let e = 0; e < n; e++) {
-      let total = 0, some = 0; for (let k = 0; k < n; k++) { const d = (h[k] - h[e]) / FIT, v = d * d > 12 ? 0 : w[k] * Math.exp(-d * d); total += v * h[k]; some += v; }
-      const s = some * Math.exp(-((h[e] / start) ** 2)); if (s > best) { best = s; off[q] = total / some; much[q] = some; }
+      let total = 0, some = 0, all = 0; for (let k = 0; k < n; k++) { const d = (h[k] - h[e]) / FIT, v = d * d > 12 ? 0 : w[k] * Math.exp(-d * d); total += v * m[k] * h[k]; some += v * m[k]; all += v; }
+      const s = some * Math.exp(-((h[e] / start) ** 2)); if (s > best) { best = s; off[q] = total / some; much[q] = all; say[q] = some / all; }
     }
   }
-  return [off, much];
+  return [off, much, say];
 }
 
-function makeSurface(seed, z, wideMm = 60, highMm = 12) {  // positions z y x in voxels of the run, support, and the turn of every column
-  const g = roughSheet(seed, z, wideMm, highMm); if (!g) return null;
+function makeSurface(seed, z, wideMm = 60, highMm = 12, through = []) {  // positions z y x in voxels of the run, support, and the turn of every column. through: more pieces through which it has to go; null: it goes where most of them lie, even if that is not through the seed
+  const go = through ? [seed, ...through] : [], g = roughSheet(seed, z, wideMm, highMm, go); if (!g) return null;
+  const most = through && roughSheet(seed, z, Math.min(wideMm, NEARBY), highMm, []); let apart = 0;  // how far from the clicked piece the rough sheet would run without it
+  if (most) { const l = (Q.layer[seed] - most.l0) * most.m, c = Math.floor(most.wide / most.step); apart = Infinity; for (let b = Math.max(0, c - 20); b < Math.min(most.m, c + 20); b++) apart = Math.min(apart, Math.hypot(most.y[l + b] - Q.y[seed], most.x[l + b] - Q.x[seed])); }
   const low = Math.max(z - g.planes, A.layer0 * LAYER), high = Math.min(z + g.planes, (A.layer0 + A.layers) * LAYER - 1), height = [], s = [];
   for (let v = Math.ceil(low / EVERY); v <= Math.floor(high / EVERY); v++) height.push(v * EVERY);
   for (let v = -Math.floor(g.half / EVERY); v <= Math.floor(g.half / EVERY); v++) s.push(v * EVERY);
@@ -789,21 +801,25 @@ function makeSurface(seed, z, wideMm = 60, highMm = 12) {  // positions z y x in
   const piece = [], row = [], col = []; g.mine.forEach((i, j) => { const w = g.along(Q.layer[i] - g.l0, g.off[j]); if (Math.abs(w) < g.half + NEAR) { piece.push(i); row.push(Q.z[i] - height[0]); col.push(w - s[0]); } });
   const cells = [Math.floor(R_ * EVERY / NEAR) + 1, Math.floor(C_ * EVERY / NEAR) + 1], first = new Int32Array(cells[0] * cells[1] + 1), key = piece.map((_, j) => { const a = Math.floor(row[j] / NEAR), b = Math.floor(col[j] / NEAR); return a >= 0 && a < cells[0] && b >= 0 && b < cells[1] ? a * cells[1] + b : -1; });
   key.forEach(k => { if (k >= 0) first[k + 1]++; }); for (let k = 0; k < cells[0] * cells[1]; k++) first[k + 1] += first[k]; const next_ = first.slice(), order = new Int32Array(piece.length); key.forEach((k, j) => { if (k >= 0) order[next_[k]++] = j; });
-  let [off, much] = heights(R_, C_, row, col, piece, cells, order, first, by, bx, sy, sx, height, START);
+  const into = new Set(go); piece.forEach((i, j) => {  // where the rough sheet has to turn aside for the sheet that was clicked, it stands across it: there that sheet says which way is outward
+    if (!into.has(i)) return; const n = Math.hypot(Q.ny[i], Q.nx[i]); if (n < 40) return; const far = Math.ceil(2 * AROUND / EVERY), r0 = Math.round(row[j] / EVERY), c0 = Math.round(col[j] / EVERY);
+    for (let r = Math.max(0, r0 - far); r <= Math.min(R_ - 1, r0 + far); r++) for (let c = Math.max(0, c0 - far); c <= Math.min(C_ - 1, c0 + far); c++) { const q = r * C_ + c, e = Math.exp(-((r * EVERY - row[j]) ** 2 + (c * EVERY - col[j]) ** 2) / AROUND ** 2), y = (1 - e) * sy[q] + e * Q.ny[i] / n, x = (1 - e) * sx[q] + e * Q.nx[i] / n, l = Math.max(Math.hypot(y, x), 1e-6); sy[q] = y / l; sx[q] = x / l; }
+  });
+  const more = moreSay(piece, go, CLOSELY); let [off, much, say] = heights(R_, C_, row, col, piece, more, cells, order, first, by, bx, sy, sx, height, START);
   let mean = new Float64Array(N_); for (let round = 0; round < 4; round++) {  // where two sheets have this number, on one of them
-    const w = much.map((v, q) => Math.min(v / 0.5, 1) * there[q % C_] / (round ? 1 + ((off[q] - mean[q]) / 3) ** 4 : 1)), a = gauss2(w.map((v, q) => v * off[q]), R_, C_, 3), b = gauss2(w, R_, C_, 3); mean = a.map((v, q) => v / (b[q] + 0.02)); }
+    const w = much.map((v, q) => Math.min(v / 0.5, 1) * say[q] * there[q % C_] / (round ? 1 + ((off[q] - mean[q]) / 3) ** 4 : 1)), a = gauss2(w.map((v, q) => v * off[q]), R_, C_, 3), b = gauss2(w, R_, C_, 3); mean = a.map((v, q) => v / (b[q] + 0.02)); }
   for (let q = 0; q < N_; q++) { by[q] += mean[q] * sy[q]; bx[q] += mean[q] * sx[q]; }
-  [off, much] = heights(R_, C_, row, col, piece, cells, order, first, by, bx, sy, sx, height, START / 2);
+  [off, much, say] = heights(R_, C_, row, col, piece, more, cells, order, first, by, bx, sy, sx, height, START / 2);
   const found = much.map((v, q) => Math.min(v / 0.5, 1) * there[q % C_]), left = new Float64Array(N_).fill(1); let many = 0; for (const v of found) if (v > 0.5) many++; if (many < 20) return null;
   for (const sigma of [0.7, 1.5, 3, 6]) {  // onto the sheet, fading out into holes
-    const a = gauss2(found.map((v, q) => v * off[q]), R_, C_, sigma), b = gauss2(found, R_, C_, sigma);
-    for (let q = 0; q < N_; q++) { const share = Math.min(b[q] / 0.3, 1) * left[q], d = share * a[q] / Math.max(b[q], 1e-6); by[q] += d * sy[q]; bx[q] += d * sx[q]; left[q] -= share; }
+    const a = gauss2(found.map((v, q) => v * say[q] * off[q]), R_, C_, sigma), b = gauss2(found, R_, C_, sigma), s_ = gauss2(found.map((v, q) => v * say[q]), R_, C_, sigma);
+    for (let q = 0; q < N_; q++) { const share = Math.min(b[q] / 0.3, 1) * left[q], d = share * a[q] / Math.max(s_[q], 1e-6); by[q] += d * sy[q]; bx[q] += d * sx[q]; left[q] -= share; }
   }
   const reach = BRIDGE / (EVERY * A.unit / 1000), support = new Uint8Array(N_), disc = []; for (let r = -Math.ceil(reach); r <= Math.ceil(reach); r++) for (let c = -Math.ceil(reach); c <= Math.ceil(reach); c++) if (r * r + c * c < reach * reach) disc.push([r, c]);
   for (let r = 0; r < R_; r++) for (let c = 0; c < C_; c++) if (found[r * C_ + c] > 0.5) for (const [a, b] of disc) { const p = r + a, q = c + b; if (p >= 0 && p < R_ && q >= 0 && q < C_ && there[q]) support[p * C_ + q] = Math.max(support[p * C_ + q], a || b ? 1 : 2); }
   for (let q = 0; q < N_; q++) if (found[q] > 0.5) support[q] = 2;
   const l = g.n >> 1, turns = s.map(v => g.t0 + between(v, g.long, b => -g.wide + (b + 0.5) * g.step, l * g.m, g.m));
-  return { rows: R_, columns: C_, height, y: by, x: bx, support, turns, here: g.t0, pieces: piece.length };
+  return { rows: R_, columns: C_, height, y: by, x: bx, support, turns, here: g.t0, pieces: piece.length, apart };
 }
 
 // ---- files: float32 and uint8 TIFF, and a zip of them without compression
@@ -826,8 +842,8 @@ function zip(files) {  // [name, bytes]
   const end = new Uint8Array(22), v = new DataView(end.buffer), size = list.reduce((s, b) => s + b.length, 0); v.setUint32(0, 0x06054b50, true); v.setUint16(8, files.length, true); v.setUint16(10, files.length, true); v.setUint32(12, size, true); v.setUint32(16, at, true);
   return new Blob([...parts, ...list, end], { type: "application/zip" });
 }
-function surfaceFiles(seed, z, name, wideMm, highMm) {  // the files of a tifxyz folder, and what is in it
-  const f = makeSurface(seed, z, wideMm, highMm); if (!f) return null;
+function surfaceFiles(seed, z, name, wideMm, highMm, through) {  // the files of a tifxyz folder, and what is in it
+  const f = makeSurface(seed, z, wideMm, highMm, through); if (!f) return null;
   let r0 = Infinity, r1 = -1, c0 = Infinity, c1 = -1; for (let r = 0; r < f.rows; r++) for (let c = 0; c < f.columns; c++) if (f.support[r * f.columns + c]) { r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c); }
   const rows = r1 - r0 + 1, columns = c1 - c0 + 1, X_ = new Float32Array(rows * columns).fill(-1), Y_ = X_.slice(), Z_ = X_.slice(), support = new Uint8Array(rows * columns), full = v => Math.round((A.ratio * v + (A.ratio - 1) / 2) * 8) / 8, low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
   for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) {
@@ -842,7 +858,7 @@ function surfaceFiles(seed, z, name, wideMm, highMm) {  // the files of a tifxyz
     source: `TurnLinks in the browser, ${kept.filter(Boolean).length} marks, volume ${A.volume}`, scroll: A.scroll, layout: { columns: "outermost end first", rows: "increasing z" }, normal_outward_sign: A.sense > 0 ? -1 : 1,
     support_note: "2 detected sheet with this number, 1 a hole that the surface goes over, 0 nothing", winding: number, winding_shown: number - A.first + 1, turns: [f.turns[c1], f.turns[c0]].map(v => Math.round(1000 * v) / 1000) };
   const files = [["x.tif", tiff(X_, rows, columns)], ["y.tif", tiff(Y_, rows, columns)], ["z.tif", tiff(Z_, rows, columns)], ["support.tif", tiff(support, rows, columns)], ["meta.json", new TextEncoder().encode(JSON.stringify(meta, null, 1))]];
-  return { folder, winding: number, winding_shown: meta.winding_shown, files: files.map(([n, b]) => [`${folder}/${n}`, b]), area_cm2: cm2(area), detected_cm2: cm2(own[2]), pieces: f.pieces, rows, columns };
+  return { folder, winding: number, winding_shown: meta.winding_shown, files: files.map(([n, b]) => [`${folder}/${n}`, b]), area_cm2: cm2(area), detected_cm2: cm2(own[2]), pieces: f.pieces, apart: f.apart * A.unit / 1000, rows, columns };
 }
 // ---- a page for work (web/export_live.py --whole): marks stay in this browser, are saved as a file and taken in, and a sheet is saved as a surface for VC3D
 const KEEP = `TurnLinks ${A.scroll} ${A.pieces}`, set_ = S.mark, undo_ = S.undo, LINES = new Map();  // LINES: where the fibres run that are in, for the links to them
@@ -994,7 +1010,7 @@ S.surface = async () => {
 };
 // ---- the page as the solver for VC3D. src/tl_vc3d.py --page serves this page on 127.0.0.1 and opens it with ?vc3d: then the page asks that program for work again and again, and
 // answers; the program brings the answers into VC3D. Whoever traces there does not look at the page, and a browser slows the timers of such a page: so nothing here waits for one
-const TRACED = new Map(), FROM = { handle: { name: "VC3D", away: true }, stamp: 0, had: new Map(), bad: 0 }, CUTS = 12, ACROSS = 0.8, DOT = 0.05;  // TRACED: the fibres of VC3D by their uuid, each with its mark. The others as in src/tl_live.py
+const TRACED = new Map(), FROM = { handle: { name: "VC3D", away: true }, stamp: 0, had: new Map(), bad: 0 }, CUTS = 12, ACROSS = 0.8, DOT = 0.05, ROUGH = 0.3;  // TRACED: the fibres of VC3D by their uuid, each with its mark. The others as in src/tl_live.py
 function setPoints(c) {  // of every point that somebody has set z y x and the way of the fibre there, in voxels of the run: set_points() in src/tl_marks.py
   const line = setByPeople(c), f = voxelsOf(c), far = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (line.length < 2) return [];
   return (c.control_points || []).map(q => {
@@ -1018,6 +1034,16 @@ function across(r, cuts) {  // where a surface runs in the planes across a fibre
   }
   return out;
 }
+function aside(r, place) {  // how far a surface runs from a place z y x in voxels of the run, in mm: aside() in src/tl_live.py. r: what surfaceFiles() gives
+  const [x, y, z] = [0, 1, 2].map(i => new Float32Array(r.files[i][1].buffer, 8, r.rows * r.columns)), m = place.map(v => (v + 0.5) * A.unit / A.um - 0.5), far = v => Math.hypot(v[0] - m[0], v[1] - m[1], v[2] - m[2]); let least = Infinity, near = 0;
+  z.forEach((v, k) => { const d = v > 0 ? far([v, y[k], x[k]]) : Infinity; if (d < least) { least = d; near = k; } });
+  const i0 = Math.floor(near / r.columns), j0 = near % r.columns;
+  for (const [i, j] of [[i0 - 1, j0 - 1], [i0 - 1, j0], [i0, j0 - 1], [i0, j0]]) {  // and inside the four cells around that vertex
+    const k = i * r.columns + j, c = [k, k + 1, k + r.columns, k + r.columns + 1]; if (i < 0 || j < 0 || i + 1 >= r.rows || j + 1 >= r.columns || c.some(q => !(z[q] > 0))) continue;
+    for (let s = 0; s <= 1; s += 1 / 8) for (let t = 0; t <= 1; t += 1 / 8) { const w = [(1 - s) * (1 - t), (1 - s) * t, s * (1 - t), s * t]; least = Math.min(least, far([z, y, x].map(v => c.reduce((a, q, e) => a + w[e] * v[q], 0)))); }
+  }
+  return least * A.um / 1000;
+}
 const base64 = b => { let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
 S.vc3d = {  // what it is asked, in the words of a live session (src/tl_live.py)
   about: async () => ({ scroll: A.scroll, unit: A.unit, um: A.um, pieces: A.pieces, z0: A.layer0 * LAYER, z1: (A.layer0 + A.layers) * LAYER - 1, volume: (frameOf(1).coordinates || {}).volume_uuid ?? null }),
@@ -1031,9 +1057,10 @@ S.vc3d = {  // what it is asked, in the words of a live session (src/tl_live.py)
     FILE = FROM; FLAT.later = true; try { r = await S.takes({ fresh, gone, stamp: 0 }); } finally { FILE = file; FLAT.later = false; }  // no strip is made for every single one of them
     if (r.last) r.last.cuts = setPoints(names.get(r.last.name)).slice(-CUTS); return { ...r, last: r.last || null };
   },
-  async sheet({ point, wide = 60, high = 12, cuts = [] }) {  // the sheet through a place (z y x) as a surface. wide, high: mm to either side
-    await loaded; await smallPictures(); const i = under(...point), r = i < 0 ? null : surfaceFiles(i, point[0], "", wide, Math.min(high, A.high || high)); if (!r) return null;
-    return { files: Object.fromEntries(r.files.map(([name, b]) => [name.split("/").pop(), base64(b)])), winding: r.winding, winding_shown: r.winding_shown, area_cm2: r.area_cm2, detected_cm2: r.detected_cm2, across: across(r, cuts) };
+  async sheet({ point, wide = 60, high = 12, cuts = [], fibre = null }) {  // the sheet through a place (z y x) as a surface. wide, high: mm to either side. fibre: the name of one that lies on it
+    await loaded; await smallPictures(); let i = under(...point); if (i < 0) i = under(...point, 0, 2 * HEIGHT); const m = fibre && kept.findLast(q => q && q.name === fibre), r = i < 0 ? null : surfaceFiles(i, point[0], "", wide, Math.min(high, A.high || high), m ? follow(m.points).filter(q => q >= 0) : []); if (!r) return null;
+    const most = r.apart > ROUGH && surfaceFiles(i, point[0], "", Math.min(wide, NEARBY), Math.min(high, A.high || high), null);  // where a number lies on two sheets: the surface without this place, with most of the pieces
+    return { files: Object.fromEntries(r.files.map(([name, b]) => [name.split("/").pop(), base64(b)])), winding: r.winding, winding_shown: r.winding_shown, area_cm2: r.area_cm2, detected_cm2: r.detected_cm2, across: across(r, cuts), aside: aside(r, point), apart: most ? aside(most, point) : 0 };
   }
 };
 if (new URLSearchParams(location.search || "").has("vc3d")) (async () => {
