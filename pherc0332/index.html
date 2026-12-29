@@ -761,7 +761,7 @@ function surfaceFiles(seed, z, name) {  // the files of a tifxyz folder, and wha
   const tri = (a, b, c) => { const u = [X_[b] - X_[a], Y_[b] - Y_[a], Z_[b] - Z_[a]], w = [X_[c] - X_[a], Y_[c] - Y_[a], Z_[c] - Z_[a]]; return Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2; };
   for (let r = 0; r < rows - 1; r++) for (let c = 0; c < columns - 1; c++) { const a = r * columns + c, q = [a, a + 1, a + columns, a + columns + 1]; if (q.some(i => !support[i])) continue; const s = tri(q[0], q[1], q[2]) + tri(q[3], q[1], q[2]); area += s; for (const i of q) own[support[i]] += s / 4; }
   const cm2 = v => v * (A.um * 1e-4) ** 2, number = Math.floor(f.here), folder = `w${number < 0 ? "-" : "+"}${String(Math.abs(number)).padStart(3, "0")}_z${String(Math.round(z)).padStart(5, "0")}${name || ""}`;
-  const meta = { format: "tifxyz", type: "seg", uuid: folder, scale: [1 / (A.ratio * EVERY), 1 / (A.ratio * EVERY)], bbox: [low, high], area_vx2: area, area_cm2: cm2(area), area_cm2_by_support: { field_only: cm2(own[1]), detected: cm2(own[2]) }, voxel_size_um: A.um, ...frameOf(1),
+  const meta = { format: "tifxyz", type: "seg", uuid: identity(JSON.stringify([folder, A.volume, low, high, area])), name: folder, scale: [1 / (A.ratio * EVERY), 1 / (A.ratio * EVERY)], bbox: [low, high], area_vx2: area, area_cm2: cm2(area), area_cm2_by_support: { field_only: cm2(own[1]), detected: cm2(own[2]) }, voxel_size_um: A.um, ...frameOf(1),
     source: `TurnLinks in the browser, ${kept.filter(Boolean).length} marks, volume ${A.volume}`, scroll: A.scroll, layout: { columns: "outermost end first", rows: "increasing z" }, normal_outward_sign: A.sense > 0 ? -1 : 1,
     support_note: "2 detected sheet with this number, 1 a hole that the surface goes over, 0 nothing", winding: number, turns: [f.turns[c1], f.turns[c0]].map(v => Math.round(1000 * v) / 1000) };
   const files = [["x.tif", tiff(X_, rows, columns)], ["y.tif", tiff(Y_, rows, columns)], ["z.tif", tiff(Z_, rows, columns)], ["support.tif", tiff(support, rows, columns)], ["meta.json", new TextEncoder().encode(JSON.stringify(meta, null, 1))]];
@@ -818,6 +818,20 @@ function fibreLinks(some) {  // where two of them meet: one winding, or two neig
   }
   return [...out.values()];
 }
+function oddLink({ ends, more }, there) {  // is this a link that somebody should look at again? In words, else null. As odd() in src/tl_links.py
+  const um = A.unit, [one, other] = ends.map(([name, place]) => {
+    const c = there.get(name), f = voxelsOf(c), line = setByPeople(c).map(v => [2, 1, 0].map(i => (v[i] + 0.5) / f - 0.5)), way = [0]; let near = 0, high = 0;
+    line.forEach((v, i) => { if (i) { const s = v.map((w, k) => w - line[i - 1][k]); way.push(way[i - 1] + Math.hypot(...s) * um); high += Math.abs(s[0]) * um; } if (Math.hypot(...v.map((w, k) => w - place[k])) < Math.hypot(...line[near].map((w, k) => w - place[k]))) near = i; });
+    return { some: line.filter((v, i) => Math.abs(way[i] - way[near]) <= 600), along: high > 0.7 * way.at(-1) };
+  });
+  const [v, h] = other.along ? [other, one] : [one, other]; let best = [Infinity]; for (const a of v.some) for (const b of h.some) { const d = Math.hypot(...a.map((w, k) => w - b[k])); if (d < best[0]) best = [d, a, b]; }
+  const [d, a, b] = best, far = d * um; if (!a) return null;
+  if (far > (one.along === other.along ? 1500 : 300)) return `the two fibres come no closer than ${(far / 1000).toFixed(1)} mm to each other there`;
+  if (one.along === other.along) return null;
+  const i = [a.map((w, k) => (w + b[k]) / 2), a, b].map(p => under(...p)).find(k => k >= 0); if (i === undefined) return null;
+  const out = ((a[0] - b[0]) * Q.nz[i] + (a[1] - b[1]) * Q.ny[i] + (a[2] - b[2]) * Q.nx[i]) / 127 * um; if (more ? out <= 30 : out >= -30) return null;
+  return `it says ${more ? "two neighbouring windings" : "one winding"}, but the fibre along the scroll runs ${Math.abs(out).toFixed(0)} µm ${more ? "outside" : "inside"} of the other one`;
+}
 function meeting({ ends, more }, lines) {  // such a link as a mark: each end is tied to where the mark of the fibre runs, not to the nearest sheet. null: one of the two is on no sheet there
   const points = [], nodes = [], holds = [];
   for (const [name, p] of ends) {
@@ -843,13 +857,14 @@ S.inside = text => {  // the marks in a file: point collections of VC3D, also th
 };
 const signOf = m => JSON.stringify([m.name, m.numbers, m.points.map(p => p.map(v => Math.round(100 * v)))]);
 function contents(text) {  // the marks of a file, and then the links between its fibres, each under what makes it this one
-  const { marks, traced } = S.inside(text); return new Map([...marks.map(m => [signOf(m), { m }]), ...fibreLinks(traced).map(q => [JSON.stringify(q), { q }])]);
+  const { marks, traced } = S.inside(text); return new Map([...marks.map(m => [signOf(m), { m }]), ...fibreLinks(traced).map(q => [JSON.stringify(q), { q, there: new Map(traced.map(c => [fibreName(c), c])) }])]);
 }
+const oddOne = ({ q, there }) => { const text = q && oddLink(q, there); return text ? [q.ends.map(e => e[0]).join(" and "), text] : null; };
 const putIn = ({ m, q }) => q ? q.ends.every(e => LINES.has(e[0])) ? S.mark(meeting(q, LINES) || { points: [] }) : undefined : S.mark(m);  // undefined: a link to a fibre that is not in
 const apartFrom = (before, first, last) => { const now = numberOf(); let n = 0; for (let i = 0; i < now.length; i++) if (now[i] - last !== before[i] - first) n++; return n; };
 S.open = async text => {  // sets them all, and the links between the fibres. Answers how many are set, how many lie on no sheet, and how many pieces have another number
   await loaded; const out = { set: 0, not: 0, moved: 0 }, before = Int32Array.from(numberOf()), first = A.first;
-  for (const what of contents(text).values()) { const r = await putIn(what); if (r === undefined) continue; if (r && r.first !== undefined) out.first = r.first; r && !r.gone ? out.set++ : out.not++; }
+  for (const what of contents(text).values()) { const r = await putIn(what); if (r === undefined) continue; const odd = oddOne(what); if (odd) { out.odd = out.odd || odd; out.odds = (out.odds || 0) + 1; } if (r && r.first !== undefined) out.first = r.first; r && !r.gone ? out.set++ : out.not++; }
   out.moved = apartFrom(before, first, out.first ?? first); return out;
 };
 // ---- a file that the browser may look into again: what is saved in it later comes in by itself, as with turnlinks.py live --watch
@@ -870,7 +885,7 @@ S.takes = async ({ fresh, gone, stamp }) => {  // first out, then in: a fibre th
   const done = q => { if (q && q.first !== undefined) r.first = q.first; return q && !q.gone ? 1 : 0; };
   for (const key of gone) { const k = FILE.had.get(key); FILE.had.delete(key); if (k >= 0 && kept[k]) r.went += done(await S.undo(k)); }
   for (const [key, what] of fresh) {
-    const at = what.m ? await S.slip(what.m) : what.q.ends[0][1], q = await putIn(what), ok = done(q); FILE.had.set(key, ok ? q.mark : -1); r.came += ok;
+    const at = what.m ? await S.slip(what.m) : what.q.ends[0][1], q = await putIn(what), ok = done(q); r.odd = oddOne(what) || r.odd; FILE.had.set(key, ok ? q.mark : -1); r.came += ok;
     if (ok && q.changed > most) { most = q.changed; r.at = at; r.much = most > MUCH * A.pieces ? [what.m ? what.m.name : what.q.ends.map(e => e[0]).join(" and "), most] : null; }
   }
   r.changed = apartFrom(before, first, r.first); r.seconds = (performance.now() - t0) / 1000; return r;
@@ -1299,7 +1314,7 @@ async function again() {  // the page without a server: the file that was droppe
 async function came(r, there) {  // there: the page goes to where most has changed
   core(r); if (there) { leave(); guide = null; say(); await Promise.race([visit([Math.round(r.at[0]), r.at[2], r.at[1]]), wait(6000)]); } else await load(); const q = [r.came && `${N(r.came)} in`, r.went && `${N(r.went)} out`, r.left && `${N(r.left)} still to come`].filter(Boolean).join(", ");
   $("time").textContent = r.seconds < 1 ? (1000 * r.seconds).toFixed(0) + " ms" : r.seconds.toFixed(1) + " s";
-  $("what").innerHTML = `<b></b>: ${q}. ` + (r.changed ? `<b>${N(r.changed)} pieces of sheet</b> have another number now.` : "No number had to change.") + (r.much ? ` <b>One mark alone has moved ${Math.round(100 * r.much[1] / A.pieces)} % of the scroll</b>, which is a lot: <span></span>. Is it right? “Remove” in the list takes it away.` : ""); $("what").firstElementChild.textContent = r.file; if (r.much) $("what").querySelector("span").textContent = r.much[0];
+  $("what").innerHTML = `<b></b>: ${q}. ` + (r.changed ? `<b>${N(r.changed)} pieces of sheet</b> have another number now.` : "No number had to change.") + (r.much ? ` <b>One mark alone has moved ${Math.round(100 * r.much[1] / A.pieces)} % of the scroll</b>, which is a lot: <span></span>. Is it right? “Remove” in the list takes it away.` : "") + (r.odd ? ` <b>Look at this link again</b>: <i></i>.` : ""); $("what").firstElementChild.textContent = r.file; if (r.much) $("what").querySelector("span").textContent = r.much[0]; if (r.odd) $("what").querySelector("i").textContent = r.odd.join(": ");
   if (!there) await after(r, false); busy = false;
 }
 async function change(d, on) {  // sets a mark (again) or takes it away
@@ -1566,7 +1581,7 @@ async function alone(m) {  // the only mark of a file, as a fibre from VC3D: the
   if (!r) { $("time").textContent = "No sheet there"; $("what").textContent = `${m.name}: at least two of its points must lie on a piece of sheet.`; return; }
   ring = null; await said(r, null, m);
 }
-async function taken(r) { core(r); $("time").textContent = `${r.set || "No"} mark${r.set === 1 ? "" : "s"}`; $("what").textContent = `${r.set ? `Taken in. ${r.moved ? N(r.moved) + " pieces of sheet have another number than before." : "No number had to change."}` : r.not ? "" : "There are none in this file."}${r.not ? ` ${r.not}${r.set ? " more" : ""} lie on no sheet here.` : ""}`; if (!r.set) return; done = []; undone = []; await load(); colours(true); if (FL) flatWait(true); }
+async function taken(r) { core(r); $("time").textContent = `${r.set || "No"} mark${r.set === 1 ? "" : "s"}`; $("what").textContent = `${r.set ? `Taken in. ${r.moved ? N(r.moved) + " pieces of sheet have another number than before." : "No number had to change."}` : r.not ? "" : "There are none in this file."}${r.not ? ` ${r.not}${r.set ? " more" : ""} lie on no sheet here.` : ""}${r.odd ? ` Look at ${r.odds > 1 ? `${r.odds} links again, for instance` : "this link again:"} ${r.odd.join(": ")}.` : ""}`; if (!r.set) return; done = []; undone = []; await load(); colours(true); if (FL) flatWait(true); }
 new ResizeObserver(draw).observe($("stage"));
 if (A.examples && A.examples.length) {
   $("shows").style.display = "";
