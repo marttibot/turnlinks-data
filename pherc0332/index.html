@@ -392,11 +392,11 @@ function coreAt(z) {
 }
 const turn = (x, y, z) => { const o = coreAt(z); return Math.atan2(y - o[1], x - o[0]) / (2 * Math.PI); };
 const steps = a => A.sense * Math.floor(a - A.cut), turnOf = i => turn(Q.x[i], Q.y[i], Q.z[i]), near1 = d => d - Math.round(d);
-function beside(z, y, x, lift = 0) {  // the pieces of sheet at a point: how far it lies from the middle of each, and which piece. lift: so far outside of its sheet the point is expected
+function beside(z, y, x, lift = 0, high = HEIGHT) {  // the pieces of sheet at a point: how far it lies from the middle of each, and which piece. lift: so far outside of its sheet the point is expected
   const out = [], l0 = Math.floor(z / LAYER) - A.layer0;
   for (let l = Math.max(0, l0 - 1); l <= Math.min(A.layers - 1, l0 + 1); l++) for (const i of layerOf[l]) {
     const dx = x - Q.x[i], dy = y - Q.y[i]; if (Math.abs(dx) > 19 || Math.abs(dy) > 19) continue;
-    const dz = z - Q.z[i], up = (dz * Q.nz[i] + dy * Q.ny[i] + dx * Q.nx[i]) / 127, h = Math.abs(up - lift); if (h >= HEIGHT) continue;
+    const dz = z - Q.z[i], up = (dz * Q.nz[i] + dy * Q.ny[i] + dx * Q.nx[i]) / 127, h = Math.abs(up - lift); if (h >= high) continue;
     const s = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - up * up)); if (s <= BESIDE + 2) out.push([h + 0.05 * s, i]);
   }
   return out;
@@ -1044,7 +1044,7 @@ S.vc3d = {  // what it is asked, in the words of a live session (src/tl_live.py)
     if (r.last) r.last.cuts = setPoints(names.get(r.last.name)).slice(-CUTS); return { ...r, last: r.last || null };
   },
   async sheet({ point, wide = 60, high = 12, cuts = [] }) {  // the sheet through a place (z y x) as a surface. wide, high: mm to either side
-    await loaded; await smallPictures(); const i = under(...point), r = i < 0 ? null : surfaceFiles(i, point[0], "", wide, Math.min(high, A.high || high)); if (!r) return null;
+    await loaded; await smallPictures(); let i = under(...point); if (i < 0) i = under(...point, 0, 2 * HEIGHT); const r = i < 0 ? null : surfaceFiles(i, point[0], "", wide, Math.min(high, A.high || high)); if (!r) return null;
     return { files: Object.fromEntries(r.files.map(([name, b]) => [name.split("/").pop(), base64(b)])), winding: r.winding, winding_shown: r.winding_shown, area_cm2: r.area_cm2, detected_cm2: r.detected_cm2, across: across(r, cuts) };
   }
 };
