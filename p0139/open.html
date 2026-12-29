@@ -93,11 +93,11 @@ vec4 look(sampler2DArray pictures, vec2 sheet) {
   return textureGrad(pictures, vec3((x - k * inner + edge) / tile, sheet.y / px / rows, k), dx, dy);
 }`;
 const DRAW = COMMON + PICTURE + `
-uniform sampler2DArray paper, ink; uniform float inked; uniform vec3 eye;
+uniform sampler2DArray paper, ink; uniform float inked, torn; uniform vec3 eye;
 in vec2 sheet; in vec3 facing, place; in float loose; out vec4 color;
 void main() {
   float tone = look(paper, sheet).r;
-  if (tone < .09) discard;
+  if (tone < .09 || torn * loose > .001) discard;  // torn: the triangle is too long to be shown on the roll
   tone = clamp((tone - .157) / .843, 0., 1.);
   bool inside = gl_FrontFacing;
   vec3 base = mix(vec3(.50, .37, .25), vec3(.93, .83, .69), tone);
@@ -108,8 +108,8 @@ void main() {
   color = vec4(pow(base, vec3(1.02)) * light, 1.);
 }`;
 const WHERE = COMMON + PICTURE + `
-uniform sampler2DArray paper; in vec2 sheet; in vec3 facing, place; in float loose; out uvec4 found;
-void main() { if (look(paper, sheet).r < .09) discard; found = uvec4(uint(sheet.x * 2.), uint(sheet.y * 16.), 1u, 1u); }`;
+uniform sampler2DArray paper; uniform float torn; in vec2 sheet; in vec3 facing, place; in float loose; out uvec4 found;
+void main() { if (look(paper, sheet).r < .09 || torn * loose > .001) discard; found = uvec4(uint(sheet.x * 2.), uint(sheet.y * 16.), 1u, 1u); }`;
 const FLOOR = COMMON + `
 layout(location = 0) in vec2 corner; uniform mat4 view; uniform vec4 spot; uniform vec2 around; out vec3 place;
 void main() { place = vec3(around.x + corner.x * 1600., -.6, around.y + corner.y * 1100.); gl_Position = view * vec4(place, 1.); }`;
@@ -151,7 +151,7 @@ async function unpack() {
 
 const meshes = [];
 function mesh(m) {
-  const { rows, cols, points: p } = m, n = rows * cols, normal = new Int8Array(4 * n), index = [];
+  const { rows, cols, points: p } = m, n = rows * cols, normal = new Int8Array(4 * n), index = [], long = [];
   const there = i => p[3 * i + 2] !== -32768, most = (5 * Math.max(m.du, m.dv) / D.unit) ** 2;
   const near = (i, j) => (p[3 * i] - p[3 * j]) ** 2 + (p[3 * i + 1] - p[3 * j + 1]) ** 2 + (p[3 * i + 2] - p[3 * j + 2]) ** 2 < most;
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -162,14 +162,14 @@ function mesh(m) {
     for (let k = 0; k < 3; k++) normal[4 * i + k] = Math.round(127 * x[k] / l * NORMAL);
     if (r === rows - 1 || c === cols - 1) continue;
     const s = i + 1, t = i + cols, q = t + 1;
-    if (there(s) && there(t) && near(i, s) && near(i, t) && near(s, t)) index.push(i, t, s);
-    if (there(s) && there(t) && there(q) && near(s, t) && near(s, q) && near(t, q)) index.push(s, t, q);
+    if (there(s) && there(t)) (near(i, s) && near(i, t) && near(s, t) ? index : long).push(i, t, s);
+    if (there(s) && there(t) && there(q)) (near(s, t) && near(s, q) && near(t, q) ? index : long).push(s, t, q);
   }
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, p, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.SHORT, false, 0, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, normal, gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 4, 0);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(index), gl.STATIC_DRAW);
-  gl.bindVertexArray(null); meshes.push({ m, vao, count: index.length });
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(index.concat(long)), gl.STATIC_DRAW);
+  gl.bindVertexArray(null); meshes.push({ m, vao, count: index.length, more: long.length });
 }
 
 function pictures(list, unit) {
@@ -208,7 +208,7 @@ function sheets(q, c) {
   gl.uniform2f(a.at, value(W.x, c.s), value(W.y, c.s)); gl.uniform2f(a.along, Math.cos(angle), Math.sin(angle)); gl.uniform2f(a.down, ...D.down); gl.uniform1i(a.paper, 0);
   gl.uniform1f(a.px, D.px); gl.uniform1f(a.tile, D.tile); gl.uniform1f(a.edge, D.edge); gl.uniform1f(a.rows, D.rows);
   if (a.ink) { gl.uniform1i(a.ink, 1); gl.uniform1f(a.inked, PICTURES.length > 1 ? now.ink : 0); gl.uniform3f(a.eye, ...c.eye); }
-  for (const { m, vao, count } of meshes) { gl.uniform4f(a.grid, m.u, m.du, m.v, m.dv); gl.uniform1i(a.cols, m.cols); gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0); }
+  for (const { m, vao, count, more } of meshes) { gl.uniform4f(a.grid, m.u, m.du, m.v, m.dv); gl.uniform1i(a.cols, m.cols); gl.bindVertexArray(vao); gl.uniform1f(a.torn, 0); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0); if (more) { gl.uniform1f(a.torn, 1); gl.drawElements(gl.TRIANGLES, more, gl.UNSIGNED_INT, 4 * count); } }
 }
 function draw() {
   const w = canvas.width, h = canvas.height, c = seen = matrix(w, h);
@@ -265,9 +265,12 @@ function show(e) {
   const box = canvas.getBoundingClientRect(), k = canvas.width / box.width, at = find(Math.round((e.clientX - box.left) * k), Math.round((e.clientY - box.top) * k)), card = $("card"); stale = true;
   if (!at) { card.hidden = true; return; }
   const m = D.strips.reduce((a, s) => { const out = Math.max(s.u - at[0], at[0] - s.u - s.cols * s.du, 0); return out < a[1] ? [s, out] : a; }, [null, 1e9])[0];
-  const c = Math.min(m.cols - 1, Math.max(0, Math.round((at[0] - m.u) / m.du))), r = Math.min(m.rows - 1, Math.max(0, Math.round((at[1] - m.v) / m.dv))), i = 3 * (r * m.cols + c);
-  const p = [0, 1, 2].map(j => Math.round((m.points[i + j] * D.unit + D.middle[j]) / D.voxel));
-  const t = turnAt(m, c); card.innerHTML = `Winding ${WINDINGS.indexOf(t) + 1} of ${WINDINGS.length}<span>counted from the outside; ${named(t)} in the files</span><span>place in the scan: z ${p[2]}, y ${p[1]}, x ${p[0]}</span>`;
+  const c = Math.min(m.cols - 1, Math.max(0, Math.round((at[0] - m.u) / m.du))), r = Math.min(m.rows - 1, Math.max(0, Math.round((at[1] - m.v) / m.dv))), pick = { i: -1, d: 1e9 };
+  for (let y = Math.max(0, r - 2); y <= Math.min(m.rows - 1, r + 2); y++) for (let x = Math.max(0, c - 2); x <= Math.min(m.cols - 1, c + 2); x++) {  // the nearest point that is there
+    const k = 3 * (y * m.cols + x), d = (at[0] - m.u - x * m.du) ** 2 + (at[1] - m.v - y * m.dv) ** 2; if (m.points[k + 2] !== -32768 && d < pick.d) { pick.i = k; pick.d = d; }
+  }
+  const p = pick.i < 0 ? null : [0, 1, 2].map(j => Math.round((m.points[pick.i + j] * D.unit + D.middle[j]) / D.voxel));
+  const t = turnAt(m, c); card.innerHTML = `Winding ${WINDINGS.indexOf(t) + 1} of ${WINDINGS.length}<span>counted from the outside; ${named(t)} in the files</span>${p ? `<span>place in the scan: z ${p[2]}, y ${p[1]}, x ${p[0]}</span>` : ""}`;
   if (D.link) { const a = document.createElement("a"); a.href = `${D.link}#${Math.round(at[0])}`; a.textContent = "Read this place"; card.append(a); }
   card.hidden = false; card.style.left = Math.min(box.width - 292, Math.max(8, e.clientX - box.left + 14)) + "px"; card.style.top = Math.min(box.height - 124, Math.max(8, e.clientY - box.top + 14)) + "px";
 }
