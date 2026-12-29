@@ -20,12 +20,13 @@ The parts of a scroll belong in one folder: unpack them all in the same place. `
 
 ## Whole prize scrolls
 
-Closed windings of three scrolls of the 2027 Grand Prize, from the lowest to the highest plane with papyrus: 288 windings, 4.5 m². They were made on 29 and 30 December 2026 from the public surface prediction, without any annotation, with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness. [How they compare with sheetwalk's own, and what is hard in each](https://github.com/marttibot/turnlinks/blob/main/docs/PRIZE_SCROLLS.md). Nobody has checked them. Positions are rounded to a quarter of a voxel here (2.3 µm), and `trust.tif` to steps of 5 %.
+Closed windings of four scrolls of the 2027 Grand Prize, from the lowest to the highest plane with papyrus: 390 windings, 6.2 m². They were made on 29 and 30 December 2026 from the public surface prediction, without any annotation, with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness. [How they compare with sheetwalk's own, and what is hard in each](https://github.com/marttibot/turnlinks/blob/main/docs/PRIZE_SCROLLS.md). Nobody has checked them. Positions are rounded to a quarter of a voxel here (2.3 µm), and `trust.tif` to steps of 5 %.
 
 **In VC3D**, open the scan named in the table (there are several of each scroll, and since 23 December new reconstructions of some, in which the papyrus sits elsewhere). Then import as [below](#what-is-in-a-folder): the folder of one winding, a folder with a few of them, or `windings` with all of them. An AI agent (Astra) has done this with two windings of PHerc. 1203 on Windows. Wherever it checked, the positions matched those in the files. The winding that it followed from end to end runs along its sheet in most places and along the dark gap next to it in others, in one place even where `support.tif` says that a sheet was detected. So check a place before you read there.
 
 | Scroll | File | Scan | Planes of the scan | Height | Closed windings | Surface | On a detected sheet | Trust 90 % or more |
 |---|---|---|---|---|---|---|---|---|
+| PHerc0125 | `PHerc0125_best_windings_1.zip` and `_2.zip` (105 MB) | `20250821151825` | 848 to 20,840 | 186 mm | 102 | 16,853 cm² | 72 % | 21 % |
 | PHerc0211 | `PHerc0211_best_windings.zip` (71 MB) | `20250821151803` | 976 to 19,416 | 172 mm | 92 | 16,593 cm² | 64 % | 16 % |
 | PHerc1203 | `PHerc1203_best_windings.zip` (78 MB) | `20250820131727` | 976 to 18,978 | 168 mm | 95 | 14,546 cm² | 68 % | 18 % |
 | PHerc1545 | `PHerc1545_best_windings.zip` (70 MB) | `20250821151648` | 976 to 20,962 | 186 mm | 101 | 13,514 cm² | 69 % | 16 % |
