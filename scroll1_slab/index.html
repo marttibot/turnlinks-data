@@ -28,7 +28,7 @@
   canvas.look { cursor: grab; }
   aside { background: var(--panel); border-left: 1px solid var(--line); padding: 10px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.4; }
   aside > * { flex: none; }
-  aside, #hint, #badge, #tip, #wait, #load, #flat, #keys { -webkit-user-select: none; user-select: none; }
+  aside, #stage { -webkit-user-select: none; user-select: none; }  /* one drags here, and no text is to be marked by that */
   aside::-webkit-scrollbar, #marks::-webkit-scrollbar, #keys::-webkit-scrollbar { width: 11px; }  /* where something does not fit, one sees it */
   aside::-webkit-scrollbar-thumb, #marks::-webkit-scrollbar-thumb, #keys::-webkit-scrollbar-thumb { background: #6b757d; border: 2px solid var(--panel); border-radius: 6px; }
   aside::-webkit-scrollbar-track, #marks::-webkit-scrollbar-track, #keys::-webkit-scrollbar-track { background: #101315; }
@@ -48,12 +48,17 @@
   .solving #run, .loading #run { background: var(--line); }
   .solving #run i { width: 35%; animation: run 1.1s linear infinite; }
   @keyframes run { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
-  #drop { display: flex; align-items: center; gap: 6px; border: 1px dashed #6b757d; border-radius: 9px; padding: 4px 5px 4px 9px; min-height: 44px; font-size: 12.5px; }
+  #drop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border: 1px dashed #6b757d; border-radius: 9px; padding: 4px 5px 4px 9px; min-height: 44px; font-size: 12.5px; }
   #drop p { margin: 0; flex: 1; line-height: 1.3; overflow-wrap: anywhere; }
   #drop button { flex: none; }
+  #example { flex: 0 0 100%; padding: 0 4px 3px 0; }
+  #example button { width: 100%; }
+  #drop #example p { margin-top: 3px; color: var(--soft); font-size: 12px; }
+  #example.small p { display: none; }  /* the list of the marks needs the place */
+  @media (max-height: 790px) { #example.small { display: none; } }
   #drop.follows { border-style: solid; border-color: var(--good); }
   #drop.trouble { border-style: solid; border-color: var(--bad); }
-  #drop.follows button { display: none; }
+  #drop.follows button, #drop.follows #example { display: none; }
   .carried #drop { border: 1px solid var(--mark); background: #2b2611; }
   .carried #stage::after { content: ""; position: absolute; inset: 6px; border: 2px dashed var(--mark); border-radius: 10px; pointer-events: none; }
   .row { display: flex; gap: 6px; }
@@ -81,7 +86,9 @@
   #see .row { gap: 18px; }
   .dot { flex: none; width: 6px; height: 6px; background: #fff; }
   .dot.red { background: #ff3b3b; }
-  #mine { flex: 1 1 auto; min-height: 104px; display: flex; flex-direction: column; }  /* the list takes the height that is left */
+  #mine { flex: 1 1 auto; min-height: 92px; display: flex; flex-direction: column; }  /* the list takes the height that is left */
+  #mine:has(#marks:empty) { min-height: 0; }
+  #finish { flex: none; }
   #marks { list-style: none; margin: 4px 0 0; padding: 0; flex: 1 1 0; min-height: 0; overflow-y: auto; }
   #marks li { display: flex; align-items: center; gap: 8px; padding: 2px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   #marks li button { flex: none; padding: 1px 8px; font-size: 12px; }
@@ -100,8 +107,13 @@
   #load div { height: 8px; margin: 12px 0 9px; border-radius: 4px; overflow: hidden; background: var(--line); }
   #load span { color: var(--soft); font-variant-numeric: tabular-nums; }
   #tip { position: absolute; pointer-events: none; background: rgba(14,16,18,.88); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; display: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  #bar { position: absolute; right: 16px; bottom: 16px; height: 4px; background: #fff; border-radius: 2px; pointer-events: none; }
-  #bar span { position: absolute; right: 0; bottom: 8px; font-size: 12px; white-space: nowrap; }
+  #bar { position: absolute; right: 14px; bottom: 12px; padding: 4px 10px 8px; color: #dfe3e6; background: rgba(14,16,18,.78); border-radius: 8px; font-size: 12px; text-align: right; white-space: nowrap; pointer-events: none; }
+  #bar i { display: block; height: 4px; margin-top: 3px; background: #fff; border-radius: 2px; }
+  #here { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; color: var(--ink); background: rgba(22,25,28,.94); border: 1px solid #454d54; border-radius: 10px; padding: 8px 14px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .1s; }
+  #here.on { opacity: 1; transition: opacity .1s .1s; }  /* a picture that comes at once needs no words */
+  #here button { flex: none; padding: 4px 11px; }
+  #here.on button { pointer-events: auto; }
+  .loading #here { display: none; }
   #flat { position: absolute; left: 0; right: 0; bottom: 0; background: #17181a; border-top: 1px solid var(--line); display: none; }
   #flat canvas { cursor: grab; height: 236px; }
   #flat #fs { position: absolute; left: 14px; top: 8px; margin: 0; font-size: 12px; color: #c3cad0; background: rgba(14,16,18,.85); padding: 2px 8px; border-radius: 6px; pointer-events: none; max-width: calc(100% - 340px); }
@@ -127,7 +139,8 @@
   #list button.settled, #list button.no { opacity: .5; text-decoration: line-through; }
   #list button.now { background: #e9ebed; border-color: #e9ebed; color: #101214; font-weight: 600; }
   .flat #hint, .ask #hint { bottom: calc(var(--flat, 236px) + 12px); }
-  .flat #bar, .ask #bar { bottom: calc(var(--flat, 236px) + 16px); }
+  .flat #bar, .ask #bar { bottom: calc(var(--flat, 236px) + 12px); }
+  .flat #here, .ask #here { top: calc(50% - var(--flat, 236px) / 2); }
   #about { color: var(--soft); margin: 0; }
   #keys { position: absolute; z-index: 3; right: 12px; top: 12px; width: min(700px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; color: var(--soft); background: rgba(22,25,28,.97); border: 1px solid #454d54; border-radius: 10px; padding: 12px 16px; font-size: 13px; }
   #keys button { float: right; padding: 2px 10px; }
@@ -154,7 +167,8 @@
   <canvas id="c" aria-label="One plane of the scan, with every piece of sheet in the colour of its winding"></canvas>
   <div id="tip"></div>
   <div id="badge"></div>
-  <div id="bar"><span></span></div>
+  <div id="bar"><span></span><i></i></div>
+  <div id="here" role="status"><span></span><button hidden></button></div>
   <div id="hint"></div>
   <div id="wait" role="status"><i></i><span></span></div>
   <div id="load" hidden><b>The solved scroll is loading</b><div><i></i></div><span></span></div>
@@ -166,7 +180,7 @@
       <div><dt>X</dt><dd>no: this suggestion is wrong</dd></div>
       <div><dt>1 2 3 …</dt><dd>our numbers, those of the other unrollings</dd></div>
       <div><dt>T</dt><dd>takes over what has a yellow edge</dd></div>
-      <div><dt>U</dt><dd>lays the sheet under the mouse flat</dd></div>
+      <div><dt>U</dt><dd>lays the sheet under the mouse flat, or, if there is none, the next one that you click on</dd></div>
       <div><dt>S</dt><dd>saves the sheet for VC3D</dd></div>
       <div><dt>C</dt><dd>copies the place under the mouse, for the field Focus of VC3D</dd></div>
       <div><dt>Ctrl + V</dt><dd>goes to a place that was copied in VC3D</dd></div>
@@ -198,6 +212,7 @@
   <div id="drop" hidden>
     <p id="from">Drop a fibre here that you exported from VC3D (.json)</p>
     <button id="pick" title="Fibres that were traced in VC3D (Fibers, Export), or marks: point collections of VC3D. In Chrome and Edge the page then follows the file: what is saved into it again comes in by itself">Choose a file</button>
+    <div id="example" hidden><button id="try" title="The page goes to the place, lays the sheet there flat, and takes the fibre in, as if you had dropped it here. Z takes it back">Take in an example fibre</button><p>An AI traced it where the numbers slip.</p></div>
   </div>
   <div>
     <h2>Click on the scan to</h2>
@@ -206,7 +221,7 @@
         <button data-mode="across" title="Click on one sheet after the other, from the core outward">count sheets<kbd>E</kbd></button>
         <button data-mode="same" title="Click on several places of one sheet">follow a sheet<kbd>Q</kbd></button>
       </div>
-      <button id="lay" title="Shows the sheet under the mouse laid flat, with its fibres and the writing, by the numbers as they are now">lay the sheet under the mouse flat<kbd>U</kbd></button>
+      <button id="lay" title="One click on a sheet, and it is laid flat below, with its fibres and the writing, by the numbers as they are now. With the mouse on a sheet the key does this at once">lay a sheet flat<kbd>U</kbd></button>
     </div>
   </div>
   <div class="rows">
@@ -266,7 +281,7 @@ const TOUCH = matchMedia("(pointer: coarse)").matches, NARROW = matchMedia("(max
 let view = { x: A.size[2] / 2, y: A.size[1] / 2, s: 0.2 }, z = Math.round((A.z0 + A.z1) / 2), P = null, K = null;  // pieces and numbers of the plane
 let mode = "across", points = [], numbers = [], marks = [], flash = null, over = null, B = null, hidden = false, doubts = null, at = -1, ring = null, busy = false, mouse = null, inside = false, told = null;
 let held = false, KB = null, SHOW = null, O = null, SHIFT = 0, T = null;  // B is held: the numbers before the last answer. SHOW: whose numbers the section has (null: ours), O: these, SHIFT: what makes them ours at the place in question. T: where two sheets have one number
-const NODE = new WeakMap(), NONE = -32768;  // the piece on which a point was clicked
+const NODE = new WeakMap(), NONE = -32768;  // the piece on which a point was clicked, or whose sheet is to be laid flat
 let trying = null, NEW = null;  // what T would do is being found out; the dots that the last answer has brought to this plane
 let work = "", missing = false;  // what the solver is doing, in words; are pictures of this plane still to come?
 let SINK = 0;  // A.first is what the innermost winding is called by the solver. The last answer has changed that by so much
@@ -345,7 +360,7 @@ const loaded = (async () => {
   if (!X_.begin(n, m, L, a, bb, f, l, h, rr)) throw new Error("the problem is not solved");
   for (const v of [L, a, bb, f, l, h, rr]) X_.give_back(v);
 })();
-loaded.catch(e => { $("load").hidden = true; $("time").textContent = "It did not start"; $("what").textContent = `${e.message || e}. Load the page again to try it once more.`; });
+loaded.catch(e => { $("load").hidden = $("example").hidden = true; A.example_fibre = null; $("time").textContent = "It did not start"; $("what").textContent = location.protocol === "file:" ? "A page that is opened as a file may not read the files beside it. Start a web server in its folder, python3 -m http.server 8000, and open http://127.0.0.1:8000" : `${e.message || e}. Load the page again to try it once more.`; });
 
 const numberOf = () => new Int32Array(X_.memory.buffer, X_.labels(), A.pieces);
 let seen_ = null, lately = { nodes: new Int32Array(0), before: new Int32Array(0) };  // all numbers after the last answer; what it has changed, and what that was before
@@ -547,7 +562,7 @@ function compose({ mine, spot, rows, columns, way, z, by, winding, seed, turns, 
 }
 async function strip(by = null) {  // the sheet at FLAT.place, as the numbers are now or as another unrolling has it
   const turn_ = ++FLAT.turn; FLAT.share = 0; const g = layFlat(...FLAT.place, by);
-  if (g) await pictures(g.mine, v => { FLAT.share = 0.97 * v; });
+  if (g) await pictures(g.mine, v => { if (turn_ === FLAT.turn) FLAT.share = 0.97 * v; });  // an older question may still be waiting for its pictures
   if (turn_ !== FLAT.turn) return;  // something else has been asked for in the meantime
   FLAT.cells = g && g.cells; FLAT.last = g ? compose(g) : { rows: 0, count: ++FLAT.count, by }; FLAT.last.whole = wholes(...FLAT.place); FLAT.share = 1;
 }
@@ -579,8 +594,8 @@ function toOne(groups, tie) {  // the pieces of a fibre, each tied to one of the
 }
 S = {
   loaded,
-  flat: A.small ? async (p, by = null) => {
-    await loaded; const i = under(...p); if (i < 0) return "No sheet there."; await smallPictures();
+  flat: A.small ? async (p, by = null, piece) => {  // piece: the one that is meant, where two lie on each other
+    await loaded; const i = piece ?? under(...p); if (i < 0) return "No sheet there."; await smallPictures();
     if (!A.small.whole && small.of[i] < 0) return `This page has pictures of the windings ${A.small.from} to ${A.small.to} only, around the examples.`;
     FLAT.place = [i, p[0]]; if (by === null && !layFlat(i, p[0], null, true)) return "No sheet there."; strip(by); return true;
   } : null,
@@ -827,9 +842,9 @@ function surfaceFiles(seed, z, name) {  // the files of a tifxyz folder, and wha
   const cm2 = v => v * (A.um * 1e-4) ** 2, number = Math.floor(f.here), folder = `w${number < 0 ? "-" : "+"}${String(Math.abs(number)).padStart(3, "0")}_z${String(Math.round(z)).padStart(5, "0")}${name || ""}`;
   const meta = { format: "tifxyz", type: "seg", uuid: identity(JSON.stringify([folder, A.volume, low, high, area])), name: folder, scale: [1 / (A.ratio * EVERY), 1 / (A.ratio * EVERY)], bbox: [low, high], area_vx2: area, area_cm2: cm2(area), area_cm2_by_support: { field_only: cm2(own[1]), detected: cm2(own[2]) }, voxel_size_um: A.um, ...frameOf(1),
     source: `TurnLinks in the browser, ${kept.filter(Boolean).length} marks, volume ${A.volume}`, scroll: A.scroll, layout: { columns: "outermost end first", rows: "increasing z" }, normal_outward_sign: A.sense > 0 ? -1 : 1,
-    support_note: "2 detected sheet with this number, 1 a hole that the surface goes over, 0 nothing", winding: number, turns: [f.turns[c1], f.turns[c0]].map(v => Math.round(1000 * v) / 1000) };
+    support_note: "2 detected sheet with this number, 1 a hole that the surface goes over, 0 nothing", winding: number, winding_shown: number - A.first + 1, turns: [f.turns[c1], f.turns[c0]].map(v => Math.round(1000 * v) / 1000) };
   const files = [["x.tif", tiff(X_, rows, columns)], ["y.tif", tiff(Y_, rows, columns)], ["z.tif", tiff(Z_, rows, columns)], ["support.tif", tiff(support, rows, columns)], ["meta.json", new TextEncoder().encode(JSON.stringify(meta, null, 1))]];
-  return { folder, files: files.map(([n, b]) => [`${folder}/${n}`, b]), area_cm2: cm2(area), detected_cm2: cm2(own[2]), pieces: f.pieces, rows, columns };
+  return { folder, winding: number, winding_shown: meta.winding_shown, files: files.map(([n, b]) => [`${folder}/${n}`, b]), area_cm2: cm2(area), detected_cm2: cm2(own[2]), pieces: f.pieces, rows, columns };
 }
 // ---- a page for work (web/export_live.py --whole): marks stay in this browser, are saved as a file and taken in, and a sheet is saved as a surface for VC3D
 const KEEP = `TurnLinks ${A.scroll} ${A.pieces}`, set_ = S.mark, undo_ = S.undo, LINES = new Map();  // LINES: where the fibres run that are in, for the links to them
@@ -933,6 +948,7 @@ S.open = async (text, told) => {  // sets them all, and the links between the fi
   out.moved = apartFrom(before, first, out.first ?? first); return out;
 };
 // ---- a file that the browser may look into again: what is saved in it later comes in by itself, as with turnlinks.py live --watch
+const ASKS = "“Access other apps and services on this device”";  // the words of Chrome and Edge, when they ask whether a page may read from 127.0.0.1
 const MUCH = 0.03; let FILE = null;  // MUCH: as in src/tl_live.py. FILE: { handle, stamp, had, bad }; had: what was in it the last time, and which mark it is
 S.address = text => {  // a file at an address (?marks=) instead of one that was dropped: a handle of the same kind. Whether it has been changed is seen by its text
   let u; try { u = new URL(text, location.href); } catch { throw new Error("this is no address."); }
@@ -940,8 +956,8 @@ S.address = text => {  // a file at an address (?marks=) instead of one that was
   if (u.protocol !== "https:" && !(here && u.protocol === "http:")) throw new Error("only https addresses can be read, and http ones on this computer (127.0.0.1, localhost).");
   let last = null, turn_ = 0; const fail = text => Object.assign(new Error(text), { away: true }), state = async () => { for (const name of ["loopback-network", "local-network-access"]) try { return (await navigator.permissions.query({ name })).state; } catch { /* a browser that does not know it */ } };
   return { kind: "file", away: true, here, host: u.host, name: decodeURIComponent(u.pathname.split("/").pop()) || u.pathname, getFile: async () => {
-    let r; try { r = await fetch(u.href, { cache: "no-store" }); } catch { throw fail(!here ? "no answer, or its server does not let other pages read it (CORS). The page keeps asking." : await state() === "denied" ? "this browser does not let the page reach your computer. The icon beside the address of this page changes that." : "no answer. Is src/serve_marks.py running? The page keeps asking."); }
-    if (!r.ok) throw fail(`the server says ${r.status}. The page keeps asking.`); const now = await r.text(); if (now !== last) { last = now; turn_++; } return { lastModified: turn_, text: async () => last };
+    let r; try { r = await fetch(u.href, { cache: "no-store" }); } catch { const may = here && await state(); throw fail(!here ? "no answer, or its server does not let other pages read it (CORS). The page keeps asking." : may === "denied" ? `the browser has blocked ${ASKS} for this page. The icon beside the address of the page changes that.` : `no answer. Is src/serve_marks.py running${["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) ? "?" : `, and has the browser blocked ${ASKS} for this page? The icon beside the address of the page shows it.`} The page keeps asking.`); }
+    if (!r.ok) throw Object.assign(fail(`the server says ${r.status}. The page keeps asking.`), here && r.status === 404 && !/only one file/.test(await r.text().catch(() => "")) ? { waits: last === null ? "first" : "next" } : {}); const now = await r.text(); if (now !== last) { last = now; turn_++; } return { lastModified: turn_, text: async () => last };  // waits: VC3D has not written it yet
   } };
 };
 const awayToo = k => { if (FILE.handle.away && k >= 0 && kept[k]) kept[k].away = true; };  // such a mark is not kept in the browser: it comes in again with the next visit, if it is still in the file
@@ -990,14 +1006,19 @@ function tile(l, row, col, plane = z) {
   const key = `${l}/${plane}/${row}/${col}`;
   let t = tiles.get(key);
   if (!t) {
-    t = new Image(); t.ok = false; let tries = 0;
+    t = new Image(); t.ok = false; t.plane = plane; let tries = 0;
     t.onload = () => { t.ok = true; draw(); };
-    t.onerror = () => { if (A.pictures && ++tries < 4) setTimeout(() => { t.src = `${t.from}?${tries}`; }, 700 * tries); else { t.gone = true; draw(); } };  // a web server may stumble
+    t.onerror = () => { if (A.pictures && ++tries < 4) setTimeout(() => { if (tiles.get(key) === t) t.src = `${t.from}?${tries}`; }, 700 * tries); else { t.gone = true; t.lost = Boolean(A.pictures); draw(); } };  // a web server may stumble
     Promise.resolve(S.tile(l, plane, row, col)).then(src => { if (src) t.src = t.from = src; else { t.gone = true; draw(); } });
     tiles.set(key, t);
     if (tiles.size > 400) tiles.delete(tiles.keys().next().value);
   }
   return t;
+}
+let rested = true, went = -1e9;  // planes follow each other quickly (the slider, a key that is held): those that are only passed get their coarse picture at most
+function passing(from) {  // the plane that is left: what has not come of its pictures is given up. Else the slider asks for 40 MB on its way, and the plane where it stops has to wait for all of them
+  for (const [key, t] of tiles) if (t.plane === from && !t.ok && !t.gone) { t.onload = t.onerror = null; t.removeAttribute("src"); tiles.delete(key); }
+  const now = performance.now(); rested = now - went > 250; went = now; clearTimeout(passing.t); if (!rested) passing.t = setTimeout(() => { rested = true; draw(); }, 150);
 }
 const levels = s => { const all = A.tiles || A.levels, fit = Math.ceil(-Math.log2(s * (window.devicePixelRatio || 1)) - 0.35), best = all.find(l => l <= fit) ?? all[all.length - 1]; return all.filter(l => l >= best && (A.tiles || l === all[0] || l === best)); };  // of the scan, that are drawn at this scale: a coarse picture lies under the fine one until that has come
 function seen(l, v) {  // the pictures of a level that lie in the window
@@ -1029,8 +1050,9 @@ async function colours(show) {
   if (want === z) { B = b || []; draw(); }
 }
 function go(plane) {
-  z = Math.min(A.z1, Math.max(A.z0, Math.round(plane)));
+  const from = z; z = Math.min(A.z1, Math.max(A.z0, Math.round(plane)));
   if (A.planes) z = A.planes.reduce((a, b) => Math.abs(b - z) < Math.abs(a - z) ? b : a);  // only some planes are in the page
+  if (z !== from) passing(from);
   $("z").value = z; $("zt").textContent = `${N(z)}, height ${(z * A.unit / 1e4).toFixed(2)} cm`; clearTimeout(address.t); if (touched > 0) address.t = setTimeout(() => address(z, view.x, view.y), 500);
   CORE = A.core.reduce((a, b) => Math.abs(b[0] - z) < Math.abs(a[0] - z) ? b : a); NEW = P = K = B = O = KB = T = over = flash = null; $("tip").style.display = "none"; draw(); clearTimeout(go.t); go.t = setTimeout(pieces, 60);
 }
@@ -1078,30 +1100,47 @@ function paint() {
   const W = C.clientWidth, H = C.clientHeight, r = window.devicePixelRatio || 1; middle();
   if (C.width !== Math.round(W * r) || C.height !== Math.round(H * r)) { C.width = Math.round(W * r); C.height = Math.round(H * r); }
   G.setTransform(r, 0, 0, r, 0, 0); G.fillStyle = "#0e1012"; G.fillRect(0, 0, W, H);
-  let open = false;
-  for (const l of levels(view.s)) {
+  let open = false, some = false, lost = false; const all = levels(view.s);  // some: there is a picture already, if only the coarse one. lost: one did not come
+  for (const l of all) {
     const f = 2 ** l, size = A.tile * f; G.imageSmoothingEnabled = view.s * r * f < 3;
     for (const [row, col] of seen(l, view)) {
-      const t = tile(l, row, col); open ||= !t.ok && !t.gone;
+      const t = rested || l === all[0] ? tile(l, row, col) : tiles.get(`${l}/${z}/${row}/${col}`); open ||= !t || !t.ok && !t.gone; lost ||= Boolean(t && t.lost);
       // voxel i of a coarse level covers the voxels f i .. f i + f - 1; their middle is f (i + 1/2) - 1/2
-      if (t.ok) G.drawImage(t, X(col * size - 0.5), Y(row * size - 0.5), size * view.s, size * view.s);
+      if (t && t.ok) { some = true; G.drawImage(t, X(col * size - 0.5), Y(row * size - 0.5), size * view.s, size * view.s); }
     }
   }
-  if (open !== missing) { missing = open; sayWait(); }
+  if (missing !== (open && some)) { missing = open && some; sayWait(); }
   if (view.s > 2.5) for (const c of A.close || []) if (c.z === z) {  // the scan in its own resolution, around places that need a close look
     const x = X(c.x * c.step - 0.5), y = Y(c.y * c.step - 0.5), w = c.wide * c.step * view.s, h = c.high * c.step * view.s; if (x > W || y > H || x + w < 0 || y + h < 0) continue;
-    if (!c.im) { c.im = new Image(); c.im.onload = () => { c.ok = true; draw(); }; c.im.src = `ct/${c.name}.jpg`; }
+    if (!c.im) { if (!rested) continue; c.im = new Image(); c.im.onload = () => { c.ok = true; draw(); }; c.im.src = `ct/${c.name}.jpg`; }
     if (c.ok) { G.imageSmoothingEnabled = view.s * r * c.step < 3; G.drawImage(c.im, x, y, w, h); }
   }
   if (P && K && !hidden && $("sheets").checked) sheets(W, H);
   mark(W, H);
   const mm = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20].find(v => v * 1000 / A.unit * view.s > 70) || 20;
-  const long = mm * 1000 / A.unit * view.s; $("bar").style.width = long + "px"; $("bar").firstElementChild.textContent = mm + " mm"; $("hint").style.maxWidth = Math.max(180, W - long - 46) + "px";  // the text ends before the scale
+  const long = mm * 1000 / A.unit * view.s; $("bar").lastElementChild.style.width = long + "px"; $("bar").firstElementChild.textContent = mm + " mm"; $("hint").style.maxWidth = Math.max(180, W - long - (NARROW.matches ? 58 : 74)) + "px";  // the text ends well before the scale
+  sayHere(open && !some, lost && !open && !some, W, H - $("flat").offsetHeight);
   if (flash) draw();
   if (FL) flatPaint();
 }
+let RIM = null;  // how far the papyrus of this plane reaches from the core, in 72 directions, and the pieces from which this is known
+function offScroll(W, H) {  // does the window lie beside the papyrus of this plane? There is hardly a piece in it, and its middle is further out than the last sheet
+  if (!P || !K) return false; const f = P.f, way = (x, y) => Math.floor((Math.atan2(y - CORE[2], x - CORE[1]) / (2 * Math.PI) + 0.5) * 71.999), parts = new Set();
+  for (let i = 0; i < P.n && parts.size < 4; i++) { const x = X(f[4 * i]), y = Y(f[4 * i + 1]); if (x > 0 && y > 0 && x < W && y < H) parts.add(Math.floor(8 * x / W) + 8 * Math.floor(5 * y / H)); }
+  if (parts.size > 3) return false;  // of 40 parts of the window
+  if (!RIM || RIM.of !== P) { const far = new Float64Array(72); for (let i = 0; i < P.n; i++) { const q = way(f[4 * i], f[4 * i + 1]); far[q] = Math.max(far[q], Math.hypot(f[4 * i] - CORE[1], f[4 * i + 1] - CORE[2])); } RIM = { of: P, far }; }
+  const x = view.x, y = view.y + (H / 2 - MID) / view.s, q = way(x, y); return Math.hypot(x - CORE[1], y - CORE[2]) > Math.max(RIM.far[q], RIM.far[(q + 1) % 72], RIM.far[(q + 71) % 72]);
+}
+function sayHere(blank, lost, W, H) {  // in the middle, where there is nothing to be seen: the picture is still to come, it did not come, or there is no papyrus at this place
+  const h = $("here"), none = !blank && !lost && offScroll(W, H), text = blank ? "Loading the scan ..." : lost ? "The scan did not come." : "No papyrus here."; h.classList.toggle("on", blank || lost || none); if (!blank && !lost && !none) return;
+  if (h.firstChild.textContent === text) return; h.firstChild.textContent = text; const b = h.lastChild; b.hidden = blank; b.textContent = lost ? "Try again" : "Show this plane"; b.title = lost ? "" : "The whole cross-section at this height, as large as it fits"; b.onclick = lost ? () => { for (const [key, t] of tiles) if (t.lost) tiles.delete(key); draw(); } : wholePlane;
+}
+function wholePlane() {  // all of the papyrus at this height, above the strip and the words
+  if (!P || !P.n) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < P.n; i++) { const x = P.f[4 * i], y = P.f[4 * i + 1]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const H = C.clientHeight - $("flat").offsetHeight - (NARROW.matches ? 0 : $("hint").offsetHeight + 12), s = Math.min(3, 0.92 * C.clientWidth / (x1 - x0 + 20), 0.94 * H / (y1 - y0 + 20)); view = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 + (middle() - H / 2) / s, s }; draw();
+}
 // ---- one sheet laid flat
-let FL = null, FO = null, FW = null, flatAsk = false, flatHover = null;  // the strip, the one before it, the one before the last mark, choosing one, the column under the mouse
+let FL = null, FO = null, FW = null, OURS = null, flatAsk = false, flatHover = null;  // the strip, the one before it, the one before the last mark, ours while that of another unrolling is shown, choosing one, the column under the mouse
 let BY = null, WHOLE = [], layAt = null;  // whose numbers it shows (null: ours, else one of A.witnesses), how whole the sheet is in each, its place
 const WHO = A.witnesses || [], TAKE = [20, 10];  // mm: so much of a sheet is taken over from another unrolling
 const FC = $("f"), FG = FC.getContext("2d");
@@ -1133,16 +1172,22 @@ function flatDraw(h) {
   return { ...h, winding: null, ...own, c, lit, inked: Boolean(ink), x: FL ? FL.x : h.columns / 2, y: FL ? FL.y : h.rows / 2, zoom: FL ? FL.zoom : 1 };
 }
 async function lay(point, by = null) {  // by: as another unrolling has the sheet
-  await still(); const r = await S.flat(point, by); if (r !== true) { tellFirst(r && r !== "No sheet there." ? r : "There is no sheet at this place. The sheets are the coloured lines."); return; }
-  if (by === null) { WHOLE = []; FW = null; if (FL) { FL.x = null; FL.zoom = 1; } }
+  await still(); const r = await S.flat(point, by, NODE.get(point)); if (r !== true) { tellFirst(r && r !== "No sheet there." ? r : "There is no sheet at this place. The sheets are the coloured lines."); return; }
+  if (by === null) { WHOLE = []; FW = OURS = null; if (FL) { FL.x = null; FL.zoom = 1; } }
   address(point[0], point[2], point[1]);
   layAt = point; BY = by; document.body.classList.remove("ask"); document.body.classList.add("flat"); look(by, point); reading(0); who(); say(); await flatWait();
+}
+async function layThis(i) {  // a piece of this plane: its sheet, once. After that a click does again what it did before
+  flatAsk = false; told = guide = null; leave(); say(); const at = [z, P.f[4 * i + 1], P.f[4 * i]]; NODE.set(at, P.node[i]); await lay(at); if (layAt === at && FL && FL.by === null && FL.winding !== null && !points.length && !offer) tellFirst(`Below: winding ${FL.winding}, laid flat. It has a white edge here. ${key("U", "Lay a sheet flat")} does the same with another sheet.`);
+}
+function layOne() {  // the key U and its button: the sheet under the mouse, or, if there is none, the next one that somebody clicks on
+  if (!P || !K) return tellFirst("The sheets of this plane are still loading."); if (over !== null) return layThis(over); flatAsk = !flatAsk; told = null; say();
 }
 const has = by => by === null ? "" : `As ${WHO[by]} has it`, reading = share => { clearTimeout(lay.t); caption(has(BY), `${BY === null ? "R" : ": r"}eading the scan along this sheet ... ${Math.round(100 * share)} %`); };
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const brief = name => name.replace(/^team-\d+-(\d+)$/, (_, m) => "team " + ["Jan", "Feb", "March", "April", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"][m - 1]);  // for the buttons: seven of them on one line
 function who() {  // the same sheet in every unrolling, or, with a question, their counts and their numbers
-  const w = $("who"), asking = offer && offer.e.places; w.textContent = "";
+  const w = $("who"), asking = offer && offer.e.places && !offer.answered; w.textContent = "";
   $("fv").hidden = BY !== null; $("ft").hidden = BY === null; $("fn").hidden = BY === null || !offer || asking;
   requestAnimationFrame(() => document.documentElement.style.setProperty("--flat", $("flat").offsetHeight + "px"));
   if (!WHO.length || !layAt && !asking) return;
@@ -1182,7 +1227,7 @@ async function saveSurface() {  // the sheet that is laid flat becomes a surface
   if (!S.surface || !FL || BY !== null || busy) return; await still();
   busy = true; $("time").textContent = "..."; $("what").textContent = "The surface of this sheet is being made."; const r = await S.surface(); busy = false;
   if (!r) { $("hint").textContent = "Too little of this sheet for a surface."; return; }
-  $("time").textContent = `${r.seconds.toFixed(1)} s`; $("what").innerHTML = `<b>${r.area_cm2.toFixed(0)} cm² of this sheet</b> are saved as a surface for VC3D, ${r.detected_cm2.toFixed(0)} cm² of them on a detected sheet: <span></span>`; $("what").lastChild.textContent = r.folder;
+  $("time").textContent = `${r.seconds.toFixed(1)} s`; $("what").innerHTML = `<b>${r.area_cm2.toFixed(0)} cm²</b> of ${r.winding_shown === undefined ? "this sheet" : `winding ${r.winding_shown} of this page (w${r.winding < 0 ? "-" : "+"}${String(Math.abs(r.winding)).padStart(3, "0")} in the files)`} are saved as a surface for VC3D, ${r.detected_cm2.toFixed(0)} cm² of them on a detected sheet: <span></span>`; $("what").lastChild.textContent = r.folder;
 }
 let waits = 0;
 async function flatWait(again = false) {  // again: after a mark, the same place with other numbers
@@ -1195,8 +1240,8 @@ async function flatWait(again = false) {  // again: after a mark, the same place
   }
   const h = await S.flatRead(); if (turn !== waits) return; if (h.whole) WHOLE = h.whole;
   if (!h.rows) { if (FL) FL.count = h.count; caption("", `${BY === null ? "There is" : WHO[BY] + " has"} no sheet here.`); BY = FL && FL.by !== undefined ? FL.by : null; who(); return; }
-  const last = FL; FL = flatDraw(h); if (FL.x === null) { FL.x = FL.columns / 2; FL.y = FL.rows / 2; } else if (last) FO = { c: last.c, t: performance.now() };
-  if (again && last && last.by === null && BY === null) { FW = last; if (FL.lit) FL.since = performance.now(); } else if (last && FL.by === null && last.by === null && !again) FW = null;
+  const last = FL; FL = flatDraw(h); if (last && last.by === null && FL.by !== null) OURS = last; if (FL.x === null) { FL.x = FL.columns / 2; FL.y = FL.rows / 2; } else if (last) FO = { c: last.c, t: performance.now() };
+  if (again && last && BY === null) { FW = last.by === null ? last : OURS; if (FL.lit) FL.since = performance.now(); } else if (last && FL.by === null && last.by === null && !again) FW = null;
   FC.style.height = Math.round(Math.min(236, Math.max(96, FL.rows * C.clientWidth * FL.step * A.unit / 40000))) + "px";  // at least 4 cm of a low slab
   naming(again); if (BY !== null) FL.trial = foresee();
 }
@@ -1320,19 +1365,20 @@ function mark() {
   }
   if (points.length) {
     G.beginPath(); points.forEach((p, i) => G[i ? "lineTo" : "moveTo"](X(p[2]), Y(p[1]))); G.setLineDash(mode === "same" ? [5, 5] : []); G.strokeStyle = "#ffd24a"; G.lineWidth = 1.5; G.stroke(); G.setLineDash([]);
-    if (offer && offer.at && points.length > 1) {  // a question: the place where the other one has a winding more or fewer
+    if (offer && offer.at && points.length > 1 && Math.abs(points[0][0] - z) < FAR) {  // a question: the place where the other one has a winding more or fewer
       const [a, b] = points, on = t => [X(a[2] + t * (b[2] - a[2])), Y(a[1] + t * (b[1] - a[1]))], l = Math.max(1, Math.hypot(b[1] - a[1], b[2] - a[2]) * view.s), t = (offer.at[0] + offer.at[1]) / 2, h = Math.max(7 / l, (offer.at[1] - offer.at[0]) / 2);
       const [x0, y0] = on(t - h), [x1, y1] = on(t + h), nx = -(y1 - y0) / (2 * h * l) * 11, ny = (x1 - x0) / (2 * h * l) * 11;
       G.beginPath(); G.moveTo(x0, y0); G.lineTo(x1, y1); for (const [x, y] of [[x0, y0], [x1, y1]]) { G.moveTo(x - nx, y - ny); G.lineTo(x + nx, y + ny); }
       for (const [colour, wide] of [["#0e1012", 6], ["#ff5d5d", 2.6]]) { G.strokeStyle = colour; G.lineWidth = wide; G.stroke(); }  // thin, so that the scan is seen there
     }
     points.forEach((p, i) => {  // one sheet: the number that the first one has is yellow, another one red
-      const k = found(p), want = mode === "across" ? numbers[i] : found(points[0]), other = k !== null && k !== want ? k : null;
+      if (Math.abs(p[0] - z) >= FAR) { G.beginPath(); G.arc(X(p[2]), Y(p[1]), 3, 0, 7); G.strokeStyle = "rgba(255,210,74,.55)"; G.lineWidth = 1.5; G.stroke(); return; }  // of a plane further up or down: the sheets here are others
+      const k = found(p), want = mode === "across" ? numbers[i] : found(points.find(q => Math.abs(q[0] - z) < FAR)), other = k !== null && k !== want ? k : null;
       dot(X(p[2]), Y(p[1]), mode === "across" ? String(want) : k !== null && other === null ? String(k) : null, other);
     });
   }
   if (flatHover) { G.beginPath(); G.arc(X(flatHover[2]), Y(flatHover[1]), 9, 0, 7); G.strokeStyle = "#fff"; G.lineWidth = 2; G.stroke(); }
-  if (ring) { const t = (performance.now() % 1400) / 1400; G.beginPath(); G.arc(X(ring[2]), Y(ring[1]), 16 + 26 * t, 0, 7); G.strokeStyle = `rgba(255,255,255,${1 - t})`; G.lineWidth = 2.5; G.stroke(); draw(); }
+  if (ring && Math.abs(ring[0] - z) < FAR) { const t = (performance.now() % 1400) / 1400; G.beginPath(); G.arc(X(ring[2]), Y(ring[1]), 16 + 26 * t, 0, 7); G.strokeStyle = `rgba(255,255,255,${1 - t})`; G.lineWidth = 2.5; G.stroke(); draw(); }
 }
 
 // ---- marks
@@ -1347,10 +1393,11 @@ function nearest(x, y, far) {  // the piece of sheet under a place of the plane
   }
   return best;
 }
-const found = p => { if (!P || !K) return null; let i = NODE.has(p) ? P.node.indexOf(NODE.get(p)) : -1; if (i < 0) i = nearest(p[2], p[1], 3); return i === null ? null : K[i]; };
+const FAR = 80;  // planes, 1.5 mm: up to there a place lies about where it lay in its own plane
+const found = p => { if (!P || !K || Math.abs(p[0] - z) >= FAR) return null; let i = NODE.has(p) ? P.node.indexOf(NODE.get(p)) : -1; if (i < 0) i = nearest(p[2], p[1], 3); return i === null ? null : K[i]; };
 function click(x, y) {
-  const asking = offer && offer.e.places; offer = null;
-  if (flatAsk) { flatAsk = false; say(); lay([z, y, x]); return; }
+  const asking = offer && offer.e.places; quiet(); if (!flatAsk) offer = null;
+  if (flatAsk) { const i = nearest(x, y, Math.max(2.5, Math.min(5, 9 / view.s))); if (i === null) tellFirst("There is no sheet at this place. Click on one of the coloured lines."); else layThis(i); return; }
   if (asking) { points = []; numbers = []; document.body.classList.remove("ask"); }  // somebody counts for himself
   const i = nearest(x, y, Math.max(2.5, Math.min(5, 9 / view.s)));  // the next sheet can be 6 voxels away
   if (i !== null) { const f = P.f, a = f[4 * i + 2], b = f[4 * i + 3], l = a * a + b * b, t = Math.max(-1, Math.min(1, ((x - f[4 * i]) * a + (y - f[4 * i + 1]) * b) / l)); x = f[4 * i] + t * a; y = f[4 * i + 1] + t * b; }  // onto the sheet
@@ -1358,7 +1405,8 @@ function click(x, y) {
   numbers.push(numbers.length ? numbers[numbers.length - 1] + 1 : i === null ? 1 : K[i]);
   say();
 }
-function drop() { points = []; numbers = []; offer = null; say(); }
+const quiet = () => { if (told && told.first) told = null; };  // somebody goes on: what was said in between does not hide what a click does now
+function drop() { quiet(); points = []; numbers = []; offer = null; say(); }
 async function patient(start) {  // start: what the solver has to do. Most answers come at once; for the others the seconds are counted
   works("Solving ..."); $("time").textContent = "Solving ..."; $("what").textContent = `The new minimum for all ${N(A.pieces)} pieces of sheet.`; await painted();
   let long = false; const t0 = performance.now(), t = setInterval(() => {
@@ -1375,20 +1423,32 @@ const miscount = () => {  // the count of the points that are set, against the n
 let last = null;  // the last mark, if it was a count that changed something here only
 // What has been done, for Z, and what Z has taken back, for Shift + Z: { set or taken away, mark: { k: its place in the list or null, m: what S.mark needs, e: the suggestion it answers } }
 let done = [], undone = [];
+async function asItWas(q) {  // an answer to a question is to be set: that one of its two sheets whose number will change is laid flat before, so that one sees what becomes of it, and can compare (B)
+  const [a, b] = points; if (Math.abs(a[0] - z) > 13) { go(a[0]); while (!P || !K) await wait(40); }
+  const n = found(a), m = found(b); let further = 0; if (n !== null && m !== null) for (const v of K) if (v !== NONE) further += v >= m ? 1 : v <= n ? -1 : 0;
+  const p = further > 0 ? a : b, at = [...p], i = nearest(p[2], p[1], 3); if (i !== null) NODE.set(at, P.node[i]);  // the solver moves the smaller side
+  offer.answered = true; offer.text = `<b>Suggestion ${ideas.indexOf(q) + 1} of ${ideas.length}.</b> Below: the ${p === a ? "inner" : "outer"} one of the two sheets, first as it is now, then with the new numbers.`;
+  $("time").textContent = "..."; $("what").textContent = "First the sheet as it is now."; await Promise.race([lay(at), wait(6000)]); quiet(); say();
+  const H = C.clientHeight - $("flat").offsetHeight; if (Math.abs(Y(p[1]) - H / 2) > H / 2 - 40 || Math.abs(X(p[2]) - C.clientWidth / 2) > C.clientWidth / 2 - 40) { view.x = p[2]; view.y = p[1] + (middle() - H / 2) / view.s; draw(); }  // above the strip
+  await wait(500);
+}
 async function set(round = false) {  // round: the count holds all the way round the core
   if (busy || points.length < 2 && !(round && last)) return;
   busy = true; await still();
   if (points.length < 2) { ({ points, numbers } = last); const d = done.pop(); core(await patient(() => S.undo(d && d.mark.k !== null ? d.mark.k : undefined))); }
   const q = offer && offer.e.places ? offer.e : null, e = round && q && q.heights ? q : null, m = e ? { points: e.heights.flatMap(q => q.points), numbers: e.heights.flatMap(q => [0, q.has + e.more]), parts: e.heights.map(() => 2), all_round: true, name: `counted as ${e.names.join(" and ")}` }
-    : { points, numbers: mode === "across" ? numbers : null, all_round: round, nodes: points.map(p => NODE.get(p) ?? -1) }, r = await patient(() => S.mark(m));  // the answer to a question is said of all its heights
-  busy = false; last = r && !r.gone && r.changed && m.numbers && !round ? { points, numbers } : null;
+    : { points, numbers: mode === "across" ? numbers : null, all_round: round, nodes: points.map(p => NODE.get(p) ?? -1) }, side = q && offer.k, mine = points;  // the answer to a question is said of all its heights
+  if (q && S.flat) { await asItWas(q); if (points !== mine) { busy = false; $("time").textContent = "Ready"; $("what").textContent = ""; return; } }  // Esc in the meantime
+  const r = await patient(() => S.mark(m)); busy = false; last = r && !r.gone && r.changed && m.numbers && !round ? { points, numbers } : null;
+  if (q && (!r || r.gone)) await question(q, side);  // it is open again
   if (!r) { $("time").textContent = "No sheet there"; $("what").textContent = "At least two of the points must lie on a piece of sheet."; return; }
   if (r.gone) return tell(r, m);  // the points stay
   if (q) { offer = null; document.body.classList.remove("ask"); if (SHOW !== null) look(null); }
   points = []; numbers = []; ring = null; await said(r, q, m);
 }
-async function said(r, e, m = true) {  // after an answer to a mark that has been set
+async function said(r, e, m = true) {  // after an answer to a mark that has been set. m: true for a part that was taken over from another unrolling
   core(r); tell(r, m); if (r.gone) return; await load();
+  if (r.changed && FL && (e || m === true || m.name) && !NARROW.matches) note = compared = `<b>${e ? `Suggestion ${ideas.indexOf(e) + 1} of ${ideas.length}: taken` : m === true ? "The framed part is taken over" : `The ${m.traced ? "fibre" : "mark"} is in`}.</b> Hold ${key("B", "Before the last mark")} to see the sheet below and the numbers above as they were. ${r.torn > 100 && m === true ? `${key("N", "Next doubtful place")} shows where the scan disagrees now. ` : ""}${key("Z", "Undo")} takes it back${e ? `, ${key("P", "Next suggestion")} goes on` : ""}.`;
   const q = marks[r.mark]; if (q) { done.push({ set: true, mark: { k: r.mark, m: { points: q.points, numbers: q.numbers, name: q.name, all_round: q.all_round, parts: q.parts, traced: q.traced }, e } }); undone = []; if (e) { e.state = "taken"; chips(); } }
   await after(r);
 }
@@ -1407,15 +1467,15 @@ async function news() {  // something has come from the file of VC3D that is bei
 }
 const idle = () => !points.length && !offer && performance.now() - touched > 4000;
 let SOURCE = null;  // the file that the page follows: one that was dropped, or one at an address (?marks=)
-function follows(trouble = "", first = false) {  // says so, where the invitation to drop one was
+function follows(trouble = "", first = false, waits = "") {  // says so, where the invitation to drop one was. waits: the file is not there yet: "first", or "next" if it was there before
   const p = $("from"), b = document.createElement("b"), at = SOURCE.away ? ` at ${SOURCE.host}` : ""; b.textContent = SOURCE.name;
-  const [one, two] = trouble ? ["", `${at}: ${trouble}`] : first ? ["Asking for ", `${at} ...${SOURCE.here && location.protocol === "https:" ? " If the browser asks, let this page reach your computer." : ""}`] : ["Following ", `${at}: ${SOURCE.away ? "what is new in it" : "save or export into it again, and what is new"} comes in by itself.`];
-  $("drop").classList.add("follows"); $("drop").classList.toggle("trouble", Boolean(trouble)); if (p.textContent !== one + SOURCE.name + two) p.replaceChildren(one, b, two);
+  const [one, two] = waits ? [`Waiting for the ${waits} export of `, `${at}.`] : trouble ? ["", `${at}: ${trouble}`] : first ? ["Asking for ", `${at} ...${SOURCE.here && location.protocol === "https:" ? ` The browser may ask first. Edge and Chrome call this ${ASKS}: allow it.` : ""}`] : ["Following ", `${at}: ${SOURCE.away ? "what is new in it" : "save or export into it again, and what is new"} comes in by itself.`];
+  $("drop").classList.add("follows"); $("drop").classList.toggle("trouble", Boolean(trouble) && !waits); if (p.textContent !== one + SOURCE.name + two) p.replaceChildren(one, b, two);
 }
 let asking = false;
 async function again() {  // the page without a server: has the file that it follows been saved once more?
   if (busy || trying || asking) return; asking = true; let q = null;
-  try { q = await S.saved(); follows(); if (!q || busy) return; } catch (e) { if (e.away) follows(e.message); else { $("time").textContent = "Not read"; $("what").textContent = e.message; } return; } finally { asking = false; }
+  try { q = await S.saved(); follows(); if (!q || busy) return; } catch (e) { if (e.away) follows(e.message, false, e.waits); else { $("time").textContent = "Not read"; $("what").textContent = e.message; } return; } finally { asking = false; }
   busy = true; try {
     if (q.at && idle()) { leave(); guide = null; say(); await Promise.race([visit([Math.round(q.at[0]), q.at[2], q.at[1]]), wait(6000)]); await wait(700); }  // so that one sees what the only new mark changes
     const r = await patient(() => S.takes(q)); await came(r, r.at && !q.at && idle());
@@ -1428,7 +1488,7 @@ async function came(r, there) {  // there: the page goes to where most has chang
   if (!there) await after(r, false); busy = false;
 }
 async function change(d, on) {  // sets a mark (again) or takes it away
-  await still(); const q = d.mark, r = await patient(() => on ? S.mark(q.m) : S.undo(q.k)); core(r); if (!r || r.gone) { if (r) tell(r, on ? q.m : null); return false; }
+  if (note === compared) note = null; await still(); const q = d.mark, r = await patient(() => on ? S.mark(q.m) : S.undo(q.k)); core(r); if (!r || r.gone) { if (r) tell(r, on ? q.m : null); return false; }
   q.k = on ? r.mark : null; last = null; tell(r, on ? q.m : null, on ? "Set again. " : "Mark taken away. "); if (q.e) { q.e.state = on ? "taken" : null; chips(); } await load(); await after(r, on); return true;
 }
 async function undo(k) {  // k: this mark of the list goes. Else what was done last is taken back
@@ -1451,32 +1511,33 @@ function tell(r, m, first = "") {
   NEW = null; const moved = r.moved ?? r.changed, ms = r.seconds * 1000, cm = moved * CM2, miss = m && r.missed || [], t = Math.abs(r.torn);
   $("time").textContent = ms < 1 ? "under 1 ms" : ms < 1000 ? ms.toFixed(0) + " ms" : (ms / 1000).toFixed(1) + " s";
   const kept = !m || !r.steps || !miss.length ? "" : r.steps > 12 ? ` <b>Not kept</b> at ${miss.length} of ${r.steps} steps between its points.` : ` <b>Not kept:</b> from the ${TH(miss[0][0] + 1)} to the ${TH(miss[0][1] + 1)} point you said ${miss[0][2]}, the numbers still say ${miss[0][3]}. Another mark, or the scan all around, holds them.`;
-  const dots = t < 1 ? "" : ` White dots: about ${N(t)} ${r.torn < 0 ? "fewer" : "<b>more</b>"}${!m || r.torn < 0 ? "." : m.all_round ? `, most of them at the heights where the winding comes in or goes out (${key("N", "Next doubtful place")} shows one). The sheets outside are the same as before and have other numbers. So what decides is the count, at several sides, and not the strip.` : r.torn > 100 ? `: a sheet is torn elsewhere now, so this mark is wrong more often than right. ${key("N", "Next doubtful place")} goes to where. ${TOUCH || NARROW.matches ? "“Undo” takes it back." : "Hold <b>B</b> to see what it was before, or take it back with <b>Z</b>."}` : "."}`;
+  const dots = t < 1 ? "" : ` White dots: about ${N(t)} ${r.torn < 0 ? "fewer" : "<b>more</b>"}${!m || r.torn < 0 ? "." : m.all_round ? `, most of them at the heights where the winding comes in or goes out (${key("N", "Next doubtful place")} shows one). The sheets outside are the same as before and have other numbers. So what decides is the count, at several sides, and not the strip.` : r.torn > 100 ? `: now the scan disagrees in another place. ${key("N", "Next doubtful place")} shows where. Look there before you go on; ${TOUCH || NARROW.matches ? "“Undo” takes the mark back." : "hold <b>B</b> to see what it was before, <b>Z</b> takes the mark back."}` : "."}`;
   $("what").innerHTML = first + (r.changed ? `<b>${N(moved)} pieces of sheet</b> have another number now, about ${cm < 1 ? cm.toFixed(1) : N(cm)} cm²${r.planes ? `, between ${(r.planes[0] * A.unit / 1e4).toFixed(1)} and ${(r.planes[1] * A.unit / 1e4).toFixed(1)} cm of height` : ""}.` : miss.length ? "No number has changed." : m ? "No number had to change: they agree with the mark." : "No number has changed.")
     + kept + (r.changed ? `${dots}<i></i>${m && r.steps && !miss.length ? " The mark is kept." : ""}` : "") + (r.not_along > 0.3 * r.along ? " <b>Not all of this cross-section went along:</b> the scan speaks against it. Count at another place, too." : "") + (m && last ? " Does this count hold all the way round the core? Then press <b>O</b>." : "") + (r.changed ? ` All ${N(A.pieces)} numbers together are again the exact minimum.` : "");
   if (NARROW.matches) { told = { text: `<b>${$("time").textContent}</b> ${r.changed ? `${N(moved)} pieces of sheet have another number now, about ${cm < 1 ? cm.toFixed(1) : N(cm)} cm².${t < 1 ? "" : ` White dots: ${N(t)} ${r.torn < 0 ? "fewer" : "more"}.`}` : "No number had to change."}`, until: performance.now() + 8000 }; clearTimeout(tell.t); tell.t = setTimeout(say, 8100); }
 }
+const EXAMPLE = "example.json";  // what the fibre is called that the page brings along
 async function load() {
   marks = await S.marks();
   const l = $("marks"); l.textContent = "";
   marks.forEach((m, i) => {
     if (!m) return;
     const li = document.createElement("li"), a = document.createElement("a"), b = document.createElement("button"), p = m.points;
-    const small = document.createElement("small"), name = (m.name || "").replace(/\.json\b/g, ""), many = `${p.length} ${m.numbers ? "sheets" : "places, one sheet"}${m.all_round ? ", all the way round" : ""}`;
+    const small = document.createElement("small"), name = (m.name || "").replace(/\.json\b/g, "").replace(/\b([0-9a-f]{8})(-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/g, "$1"), many = `${p.length} ${m.numbers ? "sheets" : "places, one sheet"}${m.all_round ? ", all the way round" : ""}`;
     a.textContent = name.startsWith("as ") ? `one sheet, ${name}` : m.parts ? `${name}, all the way round` : m.traced ? `fibre ${name}` : !m.source || !name ? many : p.length === 2 && name.includes(" and ") ? `link of ${name}` : `${name}: ${many}`;
-    small.textContent = ` plane ${N(p[p.length >> 1][0])}`; a.append(small);
+    small.textContent = ` plane ${N(p[p.length >> 1][0])}`; a.append(small); a.title = m.name || "";
     a.onclick = () => { view.x = p.reduce((s, q) => s + q[2], 0) / p.length; view.y = p.reduce((s, q) => s + q[1], 0) / p.length; view.s = Math.max(view.s, 1.5); go(p[0][0]); };
     b.textContent = "Remove"; b.onclick = () => undo(i); li.append(a, b); l.prepend(li);
   });
-  const n = marks.filter(Boolean).length;
+  const n = marks.filter(Boolean).length; $("example").hidden = !A.example_fibre || marks.some(m => m && m.name === EXAMPLE); $("example").classList.toggle("small", n > 0);
   $("mh").textContent = (n ? `Marks: ${n}` : A.taken ? "No new marks yet" : "No marks yet") + (!S.save ? "" : !n ? ". They stay in this browser" : SOURCE && SOURCE.away ? "" : ", kept in this browser"); $("undo").disabled = !done.length; $("was").disabled = !n;
 }
 function say() {
   $("set").disabled = points.length < 2; $("round").disabled = !miscount() && !(last && !points.length);
   document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.mode === mode && !flatAsk)); $("lay").classList.toggle("on", flatAsk);
   $("undo").disabled = !done.length; $("was").disabled = !marks.some(Boolean);
-  if (flatAsk) $("hint").textContent = "Click on the sheet that you want to see laid flat.";
-  else if (told && told.first && performance.now() < told.until) $("hint").innerHTML = told.text;
+  if (told && told.first && performance.now() < told.until) $("hint").innerHTML = told.text;
+  else if (flatAsk) $("hint").innerHTML = `<b>Click on a sheet</b>, and it is laid flat below.${TOUCH ? "" : " With the mouse on a sheet the key <b>U</b> does this at once. <b>Esc</b>: not now."}`;
   else if (offer && (!points.length || offer.e.places)) $("hint").innerHTML = typeof offer.text === "function" ? offer.text() : offer.text;
   else if (BY !== null && !points.length && document.body.classList.contains("flat")) $("hint").innerHTML = FL && FL.by === BY ? `This is the sheet as ${called(BY)} has it. ${key("T", "Take the framed part")} takes the framed part over, and all numbers follow. ${key(1, "TurnLinks")} shows ours again.` : `The sheet as ${called(BY)} has it is loading.`;
   else if (note && !points.length) $("hint").innerHTML = note;
@@ -1487,7 +1548,7 @@ function say() {
   draw();
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
-let note = null;  // what is doubtful at the place that N has found
+let note = null, compared = "";  // what is doubtful at the place that N has found, or what one can do after an answer: this one goes when the answer is taken back
 let torn = [], tear = -1;  // where the last answer has torn sheets, if it has torn more than it has mended: N goes there first
 function doubtful(p) {  // the white dots there: pieces of which two windings look like one sheet?
   const many = new Map(); for (let i = 0; i < B.length; i += 2) if (Math.abs(B[i] - p[2]) < 60 && Math.abs(B[i + 1] - p[1]) < 60) {
@@ -1542,7 +1603,7 @@ async function propose(step = 1) {  // the next one that is open, or with Shift 
   }
 }
 async function offered(i, pass = false) {  // shows the sheet as it is, then as the other unrolling has it; T takes it, X says no
-  leave(); drop(); clean(); idea = i; const e = ideas[i], who_ = WHO[e.by], pc = v => Math.round(100 * v), next = ` ${key("P", "Next suggestion")} goes on.`;
+  leave(); drop(); clean(); guide = null; idea = i; const e = ideas[i], who_ = WHO[e.by], pc = v => Math.round(100 * v), next = ` ${key("P", "Next suggestion")} goes on.`;
   const title = () => `<b>Suggestion ${i + 1} of ${ideas.length}${e.state === "taken" ? ", taken" : ""}.</b> `;
   if (e.places) return question(e, 0, pass);
   ring = e.place; view = { x: e.place[2], y: e.place[1], s: Math.max(view.s, 3) }; go(e.place[0]);
@@ -1557,7 +1618,7 @@ async function offered(i, pass = false) {  // shows the sheet as it is, then as 
 async function question(e, k, pass = false) {  // other unrollings count otherwise all the way round: the two sheets at one of some places, as a mark that is not set
   const w = e.places[k], { points: [a, b], has } = w, many = e.places.length, wide = Math.hypot(a[1] - b[1], a[2] - b[2]), cm = v => (v * A.unit / 1e4).toFixed(1), all = l => l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l.at(-1) : l[0];
   const here = e.names.filter(n => (w.counts || {})[n] === has + e.more), names = here.length ? here : e.names, step = Math.abs(e.more), word = `${["no", "one", "two", "three", "four"][step] || step} ${e.more > 0 ? "more" : "fewer"}`, first = WHO.indexOf(names[0]);
-  drop(); mode = "across"; ring = null; FL = FO = FW = null; SHOW = null; O = null; badge(); document.body.classList.remove("flat"); document.body.classList.add("ask");
+  drop(); mode = "across"; ring = null; FL = FO = FW = OURS = null; SHOW = null; O = null; badge(); document.body.classList.remove("flat"); document.body.classList.add("ask");
   offer = { e, k, text: "" }; go(a[0]); while (!P || !K || !B) await wait(40); if (!offer || offer.e !== e) return;
   const n = found(a) ?? 1, now = (found(b) ?? n + has) - n; if (!e.state && now !== has) { e.state = "settled"; chips(); if (pass) { leave(); return "settled"; } }
   points = [a, b]; numbers = [n, n + has + e.more];
@@ -1644,14 +1705,14 @@ addEventListener("keydown", e => {
   else if (l === "z") { if (e.repeat) return; busy && S.quit ? S.quit() : e.shiftKey ? redo() : undo(); }
   else if (l === "n") next();
   else if (l === "p") propose(e.shiftKey ? -1 : 1);
-  else if (l === "r" && offer && offer.e.places) question(offer.e, (offer.k + 1) % offer.e.places.length);
+  else if (l === "r" && !busy && offer && offer.e.places) question(offer.e, (offer.k + 1) % offer.e.places.length);
   else if (l === "t") takeOver();
   else if (l === "x") no();
   else if (l === "s") saveSurface();
   else if (l === "c") copySpot();
   else if (/^[1-9]$/.test(k) && WHO.length && +k <= WHO.length + 1 && offer && offer.e.places) look(+k > 1 ? +k - 2 : null, offer.e.places[offer.k].points[0]).then(who);
   else if (/^[1-9]$/.test(k) && FL && layAt && WHO.length && +k <= WHO.length + 1) lay(layAt, +k > 1 ? +k - 2 : null);
-  else if (l === "u" && S.flat) { if (over !== null) { flatAsk = false; leave(); lay([z, P.f[4 * over + 1], P.f[4 * over]]); } else tellFirst(P ? "There is no sheet under the mouse. Put it on a coloured line, and press <b>U</b> again." : "The sheets of this plane are still loading."); }
+  else if (l === "u" && S.flat) layOne();
   else if (l === "e" || l === "q") { mode = l === "e" ? "across" : "same"; guide = null; flatAsk = false; drop(); }
   else if ((k === "+" || k === "=" || k === "-" || k === "−") && numbers.length) { numbers[numbers.length - 1] += k === "-" || k === "−" ? -1 : 1; say(); }
   else if (k === "ArrowUp") go(z + STEP);
@@ -1665,12 +1726,12 @@ addEventListener("keyup", e => { if (e.key === " ") { hidden = false; draw(); } 
 addEventListener("blur", () => { if (held) before(false); });
 $("was").onpointerdown = () => before(true); $("was").onpointerup = $("was").onpointerleave = () => { if (held) before(false); };
 document.querySelectorAll("#modes button").forEach(b => b.onclick = () => { mode = b.dataset.mode; guide = null; flatAsk = false; drop(); });
-$("lay").onclick = () => { flatAsk = !flatAsk; say(); };
+$("lay").onclick = layOne;
 function allKeys(on) { $("keys").hidden = !on; $("all").setAttribute("aria-expanded", on); $("all").classList.toggle("on", on); }
 $("all").onclick = () => allKeys($("keys").hidden); $("kx").onclick = () => allKeys(false);
 const fits = () => { const w = $("what"), open = $("answer").classList.contains("open"); $("more").hidden = !open && w.scrollHeight <= w.clientHeight + 2; $("more").textContent = open ? "less" : "more"; };  // more than four lines
 $("more").onclick = () => { $("answer").classList.toggle("open"); fits(); }; new MutationObserver(fits).observe($("what"), { childList: true, characterData: true, subtree: true }); new MutationObserver(() => $("answer").classList.remove("open")).observe($("time"), { childList: true, characterData: true, subtree: true });
-$("fx").onclick = () => { FL = FO = FW = null; if (SHOW !== null) look(null); document.body.classList.remove("flat"); draw(); };
+$("fx").onclick = () => { FL = FO = FW = OURS = null; if (SHOW !== null) look(null); document.body.classList.remove("flat"); draw(); };
 if (!S.flat) $("lay").style.display = "none";
 $("ft").onclick = takeOver; $("fn").onclick = no; $("fv").onclick = saveSurface; if (!S.surface) $("fv").style.display = "none"; [...$("tools").children].forEach(b => { b.addEventListener("pointerup", () => b.blur()); });
 $("set").onclick = () => set(); $("round").onclick = () => set(true); $("undo").onclick = () => undo(); $("next").onclick = next; $("copy").onclick = copySpot; if (!A.um) $("spot").style.display = "none"; $("idea").onclick = () => propose();
@@ -1690,15 +1751,22 @@ if (S.save) {  // the page without a server, for work
   };
   $("open").onclick = $("pick").onclick = async () => { if (!window.showOpenFilePicker) return $("file").click(); let h; try { h = await showOpenFilePicker({ multiple: true }); } catch (e) { if (e.name !== "AbortError") $("file").click(); return; } await read(await Promise.all(h.map(q => q.getFile())), h[0]); };
   $("file").onchange = async e => { await read(e.target.files); e.target.value = ""; };
+  $("try").onclick = async () => {  // a fibre that the page brings along (A.example_fibre: its address), taken in as if it had been dropped
+    if (busy) return; $("try").disabled = true; $("time").textContent = "..."; $("what").textContent = "The fibre is on its way.";
+    try {
+      const r = await fetch(A.example_fibre); if (!r.ok) throw new Error(`the server says ${r.status}`); const c = await r.json(), some = c.type === "vc3d_fiber" ? [c] : c.point_collections || []; if (some.length === 1) some[0].filename = EXAMPLE;
+      await read([{ name: EXAMPLE, text: async () => JSON.stringify(c) }], null, false, "An AI traced this fibre in VC3D, at a place where the numbers slip.");
+    } catch (e) { $("time").textContent = "Not read"; $("what").textContent = `The example fibre did not come: ${e.message}.`; } finally { $("try").disabled = false; }
+  };
   const carried = on => document.body.classList.toggle("carried", on);
   addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; carried(true); } });
   addEventListener("dragleave", e => { if (!e.relatedTarget) carried(false); });
   addEventListener("drop", e => { carried(false); const f = [...e.dataTransfer.files], q = e.dataTransfer.items[0]; if (f.length) { e.preventDefault(); read(f, q && q.getAsFileSystemHandle ? q.getAsFileSystemHandle().catch(() => null) : null); } });  // a file with fibres or marks, dropped anywhere on the page
 }
 let looks = 0;
-async function read(files, handle, stay = false) {  // handle: where the browser lets the page look into the file again later. stay: the page does not go to the place of a mark
+async function read(files, handle, stay = false, about = "") {  // handle: where the browser lets the page look into the file again later. stay: the page does not go to the place of a mark. about: a sentence for the only mark of a file
   for (const f of files) try {
-    const text = await f.text(), { marks } = S.inside(text), stamp = f.lastModified; await (marks.length === 1 && !busy ? alone(marks[0], stay) : several(text)); const h = files.length === 1 && S.follow ? await handle : null;
+    await S.loaded; const text = await f.text(), { marks } = S.inside(text), stamp = f.lastModified; await (marks.length === 1 && !busy ? alone(marks[0], stay, about) : several(text)); const h = files.length === 1 && S.follow ? await handle : null;
     if (h && h.kind === "file" && (marks.length || h.away)) { S.follow(h, text, stamp); SOURCE = h; follows(); looks ||= setInterval(again, 1000); }
   } catch (q) { busy = false; works(""); $("time").textContent = "Not read"; $("what").textContent = `${f.name}: ${q.message}`; }
 }
@@ -1706,7 +1774,7 @@ async function fromAddress(text, stay) {  // ?marks=ADDRESS: the file there come
   try { SOURCE = S.address(text); } catch (e) { SOURCE = { name: text }; return follows(e.message); }
   for (follows("", true); ; await wait(1000)) try {
     const f = await SOURCE.getFile(), now = await f.text(); S.inside(now); return await read([{ name: SOURCE.name, lastModified: f.lastModified, text: async () => now }], SOURCE, stay);
-  } catch (e) { follows(e.away ? e.message : `not to be read yet (${e.message}).`); }
+  } catch (e) { follows(e.away ? e.message : `not to be read yet (${e.message}).`, false, e.waits); }
 }
 async function several(text) {  // all marks of a file, one after the other
   busy = true; try { const r = await S.open(text, counted()); busy = false; works(""); return await taken(r); } finally { busy = false; works(""); }
@@ -1714,8 +1782,9 @@ async function several(text) {  // all marks of a file, one after the other
 function counted() {  // says which of many marks is being set
   let t = 0; return async (k, n) => { if (performance.now() - t < 150) return; t = performance.now(); works("Solving ..."); $("time").textContent = n > 1 ? `Mark ${k} of ${n} ...` : "Solving ..."; $("what").textContent = "All numbers follow every one of them."; await painted(); };
 }
-async function alone(m, stay) {  // the only mark of a file, as a fibre from VC3D: the page goes to where the numbers part with it, so that one sees what it changes
-  const p = await S.slip(m); leave(); guide = null; say(); if (!stay) { await Promise.race([visit([Math.round(p[0]), p[2], p[1]]), wait(9000)]); await wait(700); }
+async function alone(m, stay, about) {  // the only mark of a file, as a fibre from VC3D: the page goes to where the numbers part with it, so that one sees what it changes
+  const p = await S.slip(m); leave(); guide = null; say();
+  if (!stay) { $("time").textContent = "..."; $("what").textContent = `${about || `${m.name || "This mark"}.`} First the sheet as it is now.`; await Promise.race([visit([Math.round(p[0]), p[2], p[1]]), wait(9000)]); await wait(about ? 1600 : 700); }
   if (S.has(m)) { ring = null; $("time").textContent = "Here already"; $("what").textContent = `${m.name || "This mark"} is one of the marks in the list.`; return; }
   busy = true; const r = await patient(() => S.mark(m)); busy = false;
   if (!r) { $("time").textContent = "No sheet there"; $("what").textContent = `${m.name}: at least two of its points must lie on a piece of sheet.`; return; }
@@ -1727,7 +1796,7 @@ if (A.examples && A.examples.length) {
   $("shows").style.display = "";
   for (const e of A.examples) {
     const b = document.createElement("button"), take = e.take !== undefined; b.onclick = () => show(e); if (take) b.style.width = "100%";
-    b.textContent = take ? `Watch how a sheet is taken over from ${WHO[e.take]}` : e.numbers ? `${e.points.length} sheets counted` : `one sheet, ${e.points.length} places`; $(take ? "takes" : "examples").append(b);
+    b.textContent = take ? `a sheet taken over from ${WHO[e.take]}` : e.numbers ? `${e.points.length} sheets` : `${e.points.length} places`; b.title = take ? "" : e.numbers ? `${e.points.length} sheets, counted one after the other` : `${e.points.length} places on one sheet`; $(take ? "takes" : "examples").append(b);
   }
 }
 
