@@ -113,6 +113,7 @@
   #here.on { opacity: 1; transition: opacity .1s .1s; }  /* a picture that comes at once needs no words */
   #here button { flex: none; padding: 4px 11px; }
   #here.on button { pointer-events: auto; }
+  #here.bare { width: min(400px, 84%); box-sizing: border-box; white-space: normal; }
   .loading #here { display: none; }
   #flat { position: absolute; left: 0; right: 0; bottom: 0; background: #17181a; border-top: 1px solid var(--line); display: none; }
   #flat canvas { cursor: grab; height: 236px; }
@@ -603,7 +604,7 @@ function toOne(groups, tie) {  // the pieces of a fibre, each tied to one of the
 }
 S = {
   loaded,
-  flat: A.small ? async (p, by = null, piece) => {  // piece: the one that is meant, where two lie on each other
+  flat: A.small && A.tiles.length ? async (p, by = null, piece) => {  // piece: the one that is meant, where two lie on each other
     await loaded; const i = piece ?? under(...p); if (i < 0) return "No sheet there."; await smallPictures();
     if (!A.small.whole && small.of[i] < 0) return `This page has pictures of the windings ${A.small.from} to ${A.small.to} only, around the examples.`;
     FLAT.place = [i, p[0]]; if (by === null && !layFlat(i, p[0], null, true)) return "No sheet there."; strip(by); return true;
@@ -1031,7 +1032,7 @@ function across(r, cuts) {  // where a surface runs in the planes across a fibre
 }
 const base64 = b => { let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
 S.vc3d = {  // what it is asked, in the words of a live session (src/tl_live.py)
-  about: async () => ({ scroll: A.scroll, unit: A.unit, um: A.um, pieces: A.pieces, volume: (frameOf(1).coordinates || {}).volume_uuid ?? null }),
+  about: async () => ({ scroll: A.scroll, unit: A.unit, um: A.um, pieces: A.pieces, z0: A.layer0 * LAYER, z1: (A.layer0 + A.layers) * LAYER - 1, volume: (frameOf(1).coordinates || {}).volume_uuid ?? null }),
   doubts: async () => S.doubts(),
   async fibres({ fibres, there }) {  // fibres: new and changed ones. there: the uuids of all. They come in as those of a file that the page follows, but only what is new is looked at
     await loaded; const all = new Set(there), scan = (frameOf(1).coordinates || {}).volume_uuid;
@@ -1210,9 +1211,10 @@ function offScroll(W, H) {  // does the window lie beside the papyrus of this pl
   if (!RIM || RIM.of !== P) { const far = new Float64Array(72); for (let i = 0; i < P.n; i++) { const q = way(f[4 * i], f[4 * i + 1]); far[q] = Math.max(far[q], Math.hypot(f[4 * i] - CORE[1], f[4 * i + 1] - CORE[2])); } RIM = { of: P, far }; }
   const x = view.x, y = view.y + (H / 2 - MID) / view.s, q = way(x, y); return Math.hypot(x - CORE[1], y - CORE[2]) > Math.max(RIM.far[q], RIM.far[(q + 1) % 72], RIM.far[(q + 71) % 72]);
 }
+let bare = Boolean(A.tiles) && !A.tiles.length;  // a page without a picture of the scan (web/export_live.py --tiles none) says so, until somebody has read it
 function sayHere(blank, lost, W, H) {  // in the middle, where there is nothing to be seen: the picture is still to come, it did not come, or there is no papyrus at this place
-  const h = $("here"), none = !blank && !lost && offScroll(W, H), text = blank ? "Loading the scan ..." : lost ? "The scan did not come." : "No papyrus here."; h.classList.toggle("on", blank || lost || none); if (!blank && !lost && !none) return;
-  if (h.firstChild.textContent === text) return; h.firstChild.textContent = text; const b = h.lastChild; b.hidden = blank; b.textContent = lost ? "Try again" : "Show this plane"; b.title = lost ? "" : "The whole cross-section at this height, as large as it fits"; b.onclick = lost ? () => { for (const [key, t] of tiles) if (t.lost) tiles.delete(key); draw(); } : wholePlane;
+  const h = $("here"), none = !blank && !lost && !bare && offScroll(W, H), text = bare ? "This page solves for VC3D, which shows the scan. Here are only the pieces of sheet, in the colours of their windings." : blank ? "Loading the scan ..." : lost ? "The scan did not come." : "No papyrus here."; h.classList.toggle("on", blank || lost || none || bare); if (!blank && !lost && !none && !bare) return;
+  if (h.firstChild.textContent === text) return; h.classList.toggle("bare", bare); h.firstChild.textContent = text; const b = h.lastChild; b.hidden = blank; b.textContent = bare ? "OK" : lost ? "Try again" : "Show this plane"; b.title = lost || bare ? "" : "The whole cross-section at this height, as large as it fits"; b.onclick = bare ? () => { bare = false; draw(); } : lost ? () => { for (const [key, t] of tiles) if (t.lost) tiles.delete(key); draw(); } : wholePlane;
 }
 function wholePlane() {  // all of the papyrus at this height, above the strip and the words
   if (!P || !P.n) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < P.n; i++) { const x = P.f[4 * i], y = P.f[4 * i + 1]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -1650,7 +1652,7 @@ async function next() {
   }
   busy = false; label(); if (doubts.length) ahead(doubts[(at + 1) % doubts.length]);
   const two = ring && B ? doubtful(ring) : null, q = two ? `Pieces of winding ${two} look like one sheet here (white dots). Are they? Then ${key("Q", "follow a sheet")}, a click on either, and ${key("Enter", "Set the mark")}.` : "Around the ring neighbouring pieces have different numbers (white dots).";
-  note = here ? `<b>Torn by the last answer, place ${tear + 1} of ${torn.length}.</b> ${q}${TOUCH ? "" : " Hold <b>B</b> to see it as it was."} If this was right before, take the last mark back (${key("Z", "Undo")}).` : `<b>Doubtful place ${at + 1} of ${doubts.length}.</b> ${q}${WHO.length ? " The buttons below show how others have it." : ""}`; say();
+  note = here ? `<b>Torn by the last answer, place ${tear + 1} of ${torn.length}.</b> ${q}${TOUCH ? "" : " Hold <b>B</b> to see it as it was."} If this was right before, take the last mark back (${key("Z", "Undo")}).` : `<b>Doubtful place ${at + 1} of ${doubts.length}.</b> ${q}${WHO.length && S.flat ? " The buttons below show how others have it." : ""}`; say();
   if (document.body.classList.contains("flat")) { const i = nearest(ring[2], ring[1], 40); if (i !== null) lay([z, P.f[4 * i + 1], P.f[4 * i]]); }  // the sheet there, if one is laid flat
 }
 const key = (k, button) => TOUCH || NARROW.matches ? `“${button}”` : `<b>${k}</b>`;
@@ -1887,6 +1889,7 @@ if (A.examples && A.examples.length) {
   const ready = () => {
     document.body.classList.remove("loading"); $("load").hidden = true; $("run").firstChild.style.width = ""; $("time").textContent = "Ready"; say();
     $("what").innerHTML = whole ? `<span></span> ${about.textContent.length > 70 ? "Where colours are wrong, <b>set a mark</b>: all numbers follow." : `<b>${N(A.pieces)} pieces of sheet</b>: where the colours are wrong, set a mark, and all numbers follow.`}` : `<b>${N(A.pieces)} pieces of sheet</b> are numbered${A.taken ? `, and ${N(A.taken)} marks count already` : ""}. Where the colours are wrong, set a mark: all numbers follow at once.`; if (whole) $("what").firstChild.textContent = about.textContent.trim();
+    if (!S.flat && A.credit) { about.innerHTML = A.credit; about.hidden = false; }  // else it stands below the strip
   };
   $("ideas").hidden = !(A.ideas || []).length; if (S.loaded) { loading(0, Object.values(A.bytes).reduce((a, b) => a + b, 0)); S.loaded.then(ready, () => {}); } else ready();
   if (A.watch) { $("what").append(` What you save in ${A.watch} comes in by itself.`); setInterval(news, 1000); }
