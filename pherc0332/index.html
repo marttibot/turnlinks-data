@@ -319,13 +319,19 @@ let S = {
 const LAYER = 24, SURE = 100, LIGHT = 12, LINK = 4, PULL = 24000, HEIGHT = 2.2, BESIDE = 17, SWITCH = 6, WIDE = 8, RUNG = 4, APART = 64;
 let X_, Q, layerOf;  // the program, the pieces of sheet, and which of them lie in every layer
 const gunzip = b => new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-async function unpack(name) {
-  const r = await fetch(name);  // packed with gzip
-  if (!r.ok) throw new Error(name + " did not come");
-  const all = Number(r.headers.get("Content-Length")) || A.bytes[name], parts = []; let got = 0;
-  const reader = r.body.getReader();
-  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; coming(name, got / all); }
-  return gunzip(new Blob(parts));
+async function unpack(name, every = 1e4) {  // a file packed with gzip. A connection that breaks off, or brings less than 1 MB in 10 s, is given up, and a new one goes on from there; after a few of them it is the line of this computer
+  const parts = [], all = A.bytes[name]; let got = 0;
+  for (let gone = 0; ; gone++) {
+    const stop = new AbortController(); let had = got, watch = 0;
+    try {
+      const r = await fetch(name, { signal: stop.signal, headers: got ? { Range: `bytes=${got}-` } : {} }); if (!r.ok) throw Object.assign(new Error(name + " did not come"), { not: r.status < 500 });
+      if (got && r.status !== 206) parts.length = got = had = 0;  // this server cannot go on in the middle
+      const reader = r.body.getReader();
+      if (gone < 4) watch = setInterval(() => { if (got - had < 1e6) stop.abort(); had = got; }, every);
+      for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; coming(name, got / all); }
+      if (got < all) throw new Error(name + " broke off"); return await gunzip(new Blob(parts));
+    } catch (e) { if (e.not || gone > 7) throw e; await wait(every / 20 * Math.min(gone, 4)); } finally { clearInterval(watch); }
+  }
 }
 const shares = {};
 function coming(name, share) {
