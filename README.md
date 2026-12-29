@@ -18,6 +18,18 @@ the public surface predictions and the CT, without annotation; only the files na
 
 The parts of a scroll belong into one folder: unpack them all in the same place. `windings` are the surfaces, `numbers` the numbered pieces of sheet and tables, `spiral_fit` the inputs for the fit.
 
+## Whole prize scrolls
+
+Closed windings of three scrolls of the 2027 Grand Prize, from the lowest to the highest plane with papyrus: 288 windings, 4.5 m². They were made on 29 and 30 December 2026 from the public surface prediction, without any annotation, with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness. [How good they are beside sheetwalk's own, and what is hard in each](https://github.com/marttibot/turnlinks/blob/main/docs/PRIZE_SCROLLS.md). Nobody has checked them. Positions are rounded to a quarter of a voxel here (2.3 µm), and `trust.tif` to steps of 5 %.
+
+**In VC3D** open the scan that the table names (there are several of each scroll, and since 23 December new reconstructions of some, in which the papyrus sits elsewhere). Then import as [below](#what-is-in-a-folder): the folder of one winding, a folder with a few of them, or `windings` with all. An AI agent (Astra) has done this with two windings of PHerc. 1203 on Windows. Wherever it asked, the positions were those of the files. The one that it followed from end to end runs along its sheet in most places and along the dark gap beside it in others, at one place also where `support.tif` says that a sheet was detected. So look at the place before you read there.
+
+| Scroll | File | Scan | Planes of the scan | Height | Closed windings | Surface | On a detected sheet | Trust 90 % or more |
+|---|---|---|---|---|---|---|---|---|
+| PHerc0211 | `PHerc0211_best_windings.zip` (71 MB) | `20250821151803` | 976 to 19,416 | 172 mm | 92 | 16,593 cm² | 64 % | 16 % |
+| PHerc1203 | `PHerc1203_best_windings.zip` (78 MB) | `20250820131727` | 976 to 18,978 | 168 mm | 95 | 14,546 cm² | 68 % | 18 % |
+| PHerc1545 | `PHerc1545_best_windings.zip` (70 MB) | `20250821151648` | 976 to 20,962 | 186 mm | 101 | 13,514 cm² | 69 % | 16 % |
+
 ## A solved scroll in the browser
 
 [The whole of PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/), 1.4 million pieces of sheet, with the solver in the page: set marks, lay any sheet flat, save it for VC3D ([five minutes with it](https://github.com/marttibot/turnlinks/blob/main/docs/WALKTHROUGH.md)). A second page holds [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) with the writing and six other unrollings. The files of these pages lie in the branch `gh-pages` of the data repository: the solved problem (`graph.bin`, `pieces.bin`), what other unrollings say to it (`said.bin`), and pictures of the scan. Any web server can hand them out.
@@ -46,7 +58,7 @@ It does not have the three windings yet that `PHercParis4_best` has. They come i
 
 ## Where to trace next
 
-[places/](https://github.com/marttibot/turnlinks-data/tree/main/places) holds for five scrolls the 200 places where these numbers are most in doubt, as points for VC3D, the heaviest first. There one sheet has two numbers over many pieces, so a fibre that is traced along this sheet tells the program most ([what this order has saved](https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md#which-fibre-first)). All fibres that the team's annotators had traced in these scrolls by 27 December are worked in already, in PHerc0332 also the winding numbers that the team has given to 194 of them, in Scroll 1 also their lines and patches. So these places are still open:
+[places/](https://github.com/marttibot/turnlinks-data/tree/main/places) holds for five scrolls the 200 places where these numbers are most in doubt, as points for VC3D, the heaviest first. There one sheet has two numbers over many pieces, so a fibre that is traced along this sheet tells the program most ([what this order has saved](https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md#which-fibre-first)). All fibres that the team's annotators had traced in these scrolls by 27 December are worked in already, in PHerc0332 also the winding numbers that the team has given to 194 of them, in Scroll 1 also their lines and patches. So these places are still open. For the whole of PHerc. 211, the 100 heaviest are there; nobody has traced a fibre in it for TurnLinks yet.
 
 ```
 vc_object_ingest --db project.vcobj --author YOU --point-collections PHerc1451.json
