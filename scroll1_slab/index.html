@@ -190,30 +190,30 @@
   <div id="keys" hidden>
     <button id="kx">Close<kbd>Esc</kbd></button><h2>All keys</h2>
     <dl>
-      <div><dt>N</dt><dd>the next doubtful place. If the last answer has torn a sheet elsewhere, first there</dd></div>
-      <div><dt>P</dt><dd>the next suggestion, with Shift the one before</dd></div>
+      <div><dt>N</dt><dd>the next doubtful place. If the last answer has torn a sheet elsewhere, it goes there first</dd></div>
+      <div><dt>P</dt><dd>the next suggestion, with Shift the previous one</dd></div>
       <div><dt>X</dt><dd>no: this suggestion is wrong</dd></div>
       <div><dt>1 2 3 …</dt><dd>our numbers, those of the other unrollings</dd></div>
-      <div><dt>T</dt><dd>takes over what has a yellow edge</dd></div>
+      <div><dt>T</dt><dd>takes over the part with the yellow edge</dd></div>
       <div><dt>U</dt><dd>lays the sheet under the mouse flat, or, if there is none, the next one that you click on</dd></div>
       <div><dt>S</dt><dd>saves the sheet for VC3D</dd></div>
-      <div><dt>C</dt><dd>copies the place under the mouse, for the field Focus of VC3D</dd></div>
+      <div><dt>C</dt><dd>copies the place under the mouse, for the field Focus in VC3D</dd></div>
       <div><dt>Ctrl + V</dt><dd>goes to a place that was copied in VC3D</dd></div>
       <div><dt>E</dt><dd>count sheets: click on one after the other</dd></div>
-      <div><dt>Q</dt><dd>follow a sheet: click on several places of it</dd></div>
+      <div><dt>Q</dt><dd>follow a sheet: click on several places on it</dd></div>
       <div><dt>+ −</dt><dd>change the count at the last point</dd></div>
-      <div><dt>⌫</dt><dd>takes the last point back, Esc all of them</dd></div>
+      <div><dt>⌫</dt><dd>takes back the last point, Esc all of them</dd></div>
       <div><dt>Enter</dt><dd>sets the mark</dd></div>
       <div><dt>O</dt><dd>sets it, and it holds all the way round</dd></div>
-      <div><dt>R</dt><dd>the same question at another side</dd></div>
+      <div><dt>R</dt><dd>the same question on another side</dd></div>
       <div><dt>Z</dt><dd>undo, with Shift redo</dd></div>
-      <div><dt>B</dt><dd>hold: before the last mark</dd></div>
+      <div><dt>B</dt><dd>hold: as it was before the last mark</dd></div>
       <div><dt>Space</dt><dd>hold: only the scan</dd></div>
       <div><dt>↑ ↓</dt><dd>the next plane, Page Up and Down: 48 planes</dd></div>
       <div><dt>?</dt><dd>these keys</dd></div>
     </dl>
   </div>
-  <div id="flat"><canvas id="f" aria-label="The chosen sheet, laid flat"></canvas><p id="fs"><b></b><span></span></p><div id="tools"><button id="fn" title="This suggestion is wrong. On to the next one" hidden>No<kbd>X</kbd></button><button id="ft" title="Sets a mark: what is in the frame is one sheet. All numbers follow" hidden>Take the framed part<kbd>T</kbd></button><button id="fv" title="The sheet as the numbers are now, as a tifxyz surface: 12 cm wide, 2.4 cm high">Save for VC3D<kbd>S</kbd></button><button id="fx">Close</button></div><div id="who"></div></div>
+  <div id="flat"><canvas id="f" aria-label="The chosen sheet, laid flat"></canvas><p id="fs"><b></b><span></span></p><div id="tools"><button id="fn" title="This suggestion is wrong. On to the next one" hidden>No<kbd>X</kbd></button><button id="ft" title="Sets a mark: what is in the frame is one sheet. All numbers follow" hidden>Take the framed part<kbd>T</kbd></button><button id="fv" title="The sheet by the current numbers, as a tifxyz surface: 12 cm wide, 2.4 cm high">Save for VC3D<kbd>S</kbd></button><button id="fx">Close</button></div><div id="who"></div></div>
 </div>
 <aside>
   <h1>TurnLinks live <span id="scroll"></span></h1>
@@ -226,7 +226,7 @@
   </div>
   <div id="drop" hidden>
     <p id="from">Drop a fibre here that you exported from VC3D (.json)</p>
-    <button id="pick" title="Fibres that were traced in VC3D (Fibers, Export), or marks: point collections of VC3D. In Chrome and Edge the page then follows the file: what is saved into it again comes in by itself">Choose a file</button>
+    <button id="pick" title="Fibres traced in VC3D (Fibers, Export), or marks: point collections from VC3D. In Chrome and Edge the page then follows the file: whatever you save to it later is taken in automatically">Choose a file</button>
     <div id="example" hidden><button id="try" title="The page goes to the place, lays the sheet there flat, and takes the fibre in, as if you had dropped it here. Z takes it back">Take in an example fibre</button><p>An AI traced it where the numbers slip.</p></div>
   </div>
   <div>
@@ -234,15 +234,15 @@
     <div class="rows">
       <div class="row" id="modes">
         <button data-mode="across" title="Click on one sheet after the other, from the core outward">count sheets<kbd>E</kbd></button>
-        <button data-mode="same" title="Click on several places of one sheet">follow a sheet<kbd>Q</kbd></button>
+        <button data-mode="same" title="Click on several places on one sheet">follow a sheet<kbd>Q</kbd></button>
       </div>
-      <button id="lay" title="One click on a sheet, and it is laid flat below, with its fibres and the writing, by the numbers as they are now. With the mouse on a sheet the key does this at once">lay a sheet flat<kbd>U</kbd></button>
+      <button id="lay" title="Click on a sheet, and it is laid flat below, with its fibres and the writing, by the current numbers. With the mouse on a sheet, the key does this at once">lay a sheet flat<kbd>U</kbd></button>
     </div>
   </div>
   <div class="rows">
     <div class="row">
       <button class="main" id="set" disabled title="Sets the points on the scan as a mark: all numbers follow">Set the mark<kbd>Enter</kbd></button>
-      <button id="undo" disabled title="Takes back what you did last, also a removal. Shift + Z does it again">Undo<kbd>Z</kbd></button>
+      <button id="undo" disabled title="Takes back what you did last, including a removal. Shift + Z does it again">Undo<kbd>Z</kbd></button>
     </div>
     <div class="row">
       <button id="round" disabled title="For a count that differs from the numbers: sets it, and says that it holds all the way round the core. Everything outside moves along, up and down as far as the scan agrees">It holds all the way round<kbd>O</kbd></button>
@@ -251,7 +251,7 @@
   <div class="rows">
     <button id="next" disabled title="Where neighbouring pieces of what looks like one sheet have different numbers, the worst first">Next doubtful place<kbd>N</kbd></button>
     <div id="ideas" hidden>
-      <button id="idea" disabled style="width:100%" title="Corrections that the program has found by comparing with other unrollings. Shift + P: the one before">Next suggestion<kbd>P</kbd></button>
+      <button id="idea" disabled style="width:100%" title="Corrections that the program has found by comparing with other unrollings. Shift + P: the previous one">Next suggestion<kbd>P</kbd></button>
       <div id="list"></div>
     </div>
   </div>
@@ -271,15 +271,15 @@
     <label title="Two sheets side by side have the same number"><input type="checkbox" id="twins" checked><i class="dot red"></i>Red dots: two sheets have one number</label>
   </div>
   <div class="row">
-    <button id="was" disabled title="Hold B, or this button: everything as it was before the last mark. What has changed is lit up">Before the last mark<kbd>hold B</kbd></button>
+    <button id="was" disabled title="Hold B, or this button: everything as it was before the last mark. What has changed is highlighted">Before the last mark<kbd>hold B</kbd></button>
     <button id="all" aria-controls="keys" aria-expanded="false" style="flex:none">All keys</button>
   </div>
   <div id="mine">
     <h2 id="mh">Marks</h2>
     <div class="row" id="files" hidden>
       <button id="save" title="All marks as a file of point collections, for VC3D, for turnlinks.py live, or for somebody else">Save marks</button>
-      <button id="open" title="Point collections of VC3D, also those of others, and fibres that were traced in VC3D. Or drop the file anywhere on this page. In Chrome and Edge the page then follows the file: what is saved into it again comes in by itself">Load marks</button>
-      <button id="send" title="Opens a form on GitHub with your marks in it. Nothing is sent before you press the button there" hidden>Send marks</button>
+      <button id="open" title="Point collections from VC3D, also those of other people, and fibres traced in VC3D. Or drop the file anywhere on this page. In Chrome and Edge the page then follows the file: whatever you save to it later is taken in automatically">Load marks</button>
+      <button id="send" title="Opens a form on GitHub with your marks in it. Nothing is sent until you press the button there" hidden>Send marks</button>
       <input type="file" id="file" accept=".json,application/json" multiple hidden>
     </div>
     <ul id="marks"></ul>
@@ -356,8 +356,8 @@ const join = (bytes, n, k) => {  // numbers whose first bytes lie together, then
   const out = new Uint8Array(n * k); for (let j = 0; j < k; j++) for (let i = 0, o = j * n; i < n; i++) out[i * k + j] = bytes[o + i]; return out.buffer;
 };
 const three = (bytes, n) => { const out = new Int32Array(n); for (let i = 0; i < n; i++) out[i] = bytes[i] | bytes[n + i] << 8 | bytes[2 * n + i] << 24 >> 8; return out; };  // numbers of 3 bytes
+const nothing = () => 0, wasi = new Proxy({}, { get: () => nothing });  // what the solver would ask of a system. Not made inside of loaded: it stays, and would hold all files as they were unpacked, 125 MB of PHerc. 332
 const loaded = (async () => {
-  const empty = () => 0, wasi = new Proxy({}, { get: () => empty });
   const program = WebAssembly.instantiateStreaming ? WebAssembly.instantiateStreaming(fetch("live.wasm"), { wasi_snapshot_preview1: wasi }) : fetch("live.wasm").then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b, { wasi_snapshot_preview1: wasi }));
   const [w, g, p, s] = await Promise.all([program, unpack("graph.bin"), unpack("pieces.bin"), (A.witnesses || []).length ? unpack("said.bin") : null]);
   await painted(); X_ = w.instance.exports; if (X_._initialize) X_._initialize();
@@ -381,7 +381,7 @@ const loaded = (async () => {
   if (!X_.begin(n, m, L, a, bb, f, l, h, rr)) throw new Error("the problem is not solved");
   for (const v of [L, a, bb, f, l, h, rr]) X_.give_back(v);
 })();
-loaded.catch(e => { $("load").hidden = $("example").hidden = true; A.example_fibre = null; $("time").textContent = "It did not start"; $("what").textContent = location.protocol === "file:" ? "A page that is opened as a file may not read the files beside it. Start a web server in its folder, python3 -m http.server 8000, and open http://127.0.0.1:8000" : `${e.message || e}. Load the page again to try it once more.`; });
+loaded.catch(e => { $("load").hidden = $("example").hidden = true; A.example_fibre = null; $("time").textContent = "It did not start"; $("what").textContent = location.protocol === "file:" ? "A page that is opened as a file may not read the files next to it. Start a web server in its folder, python3 -m http.server 8000, and open http://127.0.0.1:8000" : `${e.message || e}. Reload the page to try again.`; });
 
 const numberOf = () => new Int32Array(X_.memory.buffer, X_.labels(), A.pieces);
 let seen_ = null, lately = { nodes: new Int32Array(0), before: new Int32Array(0) };  // all numbers after the last answer; what it has changed, and what that was before
@@ -882,7 +882,7 @@ function surfaceFiles(seed, z, name, wideMm, highMm, through) {  // the files of
     source: `TurnLinks in the browser, ${kept.filter(Boolean).length} marks, volume ${A.volume}`, scroll: A.scroll, layout: { columns: "outermost end first", rows: "increasing z" }, normal_outward_sign: A.sense > 0 ? -1 : 1,
     support_note: "2 detected sheet with this number, 1 a hole that the surface goes over, 0 nothing", winding: number, winding_shown: number - A.first + 1, turns: [f.turns[c1], f.turns[c0]].map(v => Math.round(1000 * v) / 1000) };
   const files = [["x.tif", tiff(X_, rows, columns)], ["y.tif", tiff(Y_, rows, columns)], ["z.tif", tiff(Z_, rows, columns)], ["support.tif", tiff(support, rows, columns)], ["meta.json", new TextEncoder().encode(JSON.stringify(meta, null, 1))]];
-  return { folder, winding: number, winding_shown: meta.winding_shown, files: files.map(([n, b]) => [`${folder}/${n}`, b]), area_cm2: cm2(area), detected_cm2: cm2(own[2]), pieces: f.pieces, apart: f.apart * A.unit / 1000, rows, columns };
+  return { folder, winding: number, winding_shown: meta.winding_shown, files: files.map(([n, b]) => [`${folder}/${n}`, b]), area_cm2: cm2(area), detected_cm2: cm2(own[2]), pieces: f.pieces, apart: f.apart * A.unit / 1000, rows, columns, turns: Array.from({ length: columns }, (_, c) => f.turns[c1 - c]) };  // turns: of every column, its number and how far round it is
 }
 // ---- a page for work (web/export_live.py --whole): marks stay in this browser, are saved as a file and taken in, and a sheet is saved as a surface for VC3D
 const KEEP = `TurnLinks ${A.scroll} ${A.pieces}`, set_ = S.mark, undo_ = S.undo, LINES = new Map();  // LINES: where the fibres run that are in, for the links to them
@@ -915,14 +915,17 @@ function setByPeople(c) {  // the line between the outermost points that somebod
   const at = c.control_points.map(q => { const p = q.position || q; let best = 0; line.forEach((v, i) => { if (far(v, p) < far(line[best], p)) best = i; }); return best; });
   return at.length > 1 ? line.slice(Math.min(...at), Math.max(...at) + 1) : [];
 }
-function fibreLine(c) {  // a fibre that was traced in VC3D: a point every half millimetre, moved from its layer onto the detected surface. As in src/tl_marks.py
+const placeOf = (v, f) => [2, 1, 0].map(i => (v[i] + 0.5) / f - 0.5);  // x y z in its file as z y x in voxels of the run
+function onto([z, y, x], lift) {  // a point so far outside of its sheet, moved onto it: Numbered.onto in src/tl_live.py
+  const i = under(z, y, x, lift), o = coreAt(z), r = Math.max(1e-3, Math.hypot(y - o[1], x - o[0]));
+  return i < 0 ? [z, y - lift * (y - o[1]) / r, x - lift * (x - o[0]) / r] : [z - lift * Q.nz[i] / 127, y - lift * Q.ny[i] / 127, x - lift * Q.nx[i] / 127];
+}
+function fibreLine(c, also = []) {  // a fibre that was traced in VC3D: a point every half millimetre, moved from its layer onto the detected surface. As in src/tl_marks.py. also: more points x y z of it; then these alone, moved in the same way
   const line = setByPeople(c), f = voxelsOf(c), mm = A.unit / f / 1000, step = line.slice(1).map((v, i) => Math.hypot(v[0] - line[i][0], v[1] - line[i][1], v[2] - line[i][2]) * mm), all = step.reduce((s, v) => s + v, 0);
   const lift = LIFT[line.slice(1).reduce((s, v, i) => s + Math.abs(v[2] - line[i][2]), 0) * mm > 0.7 * all ? 1 : 0], points = [], on = new Set(); let way = 0, at = 0;
+  if (also.length) return also.map(v => onto(placeOf(v, f), lift));
   for (let to = 0; line.length && to < all + 0.5; to += 0.5) { while (at < line.length - 1 && way < to) way += step[at++]; on.add(at); }
-  for (const k of on) {
-    const v = line[k], [z, y, x] = [2, 1, 0].map(i => (v[i] + 0.5) / f - 0.5), i = under(z, y, x, lift), o = coreAt(z), r = Math.max(1e-3, Math.hypot(y - o[1], x - o[0]));
-    points.push(i < 0 ? [z, y - lift * (y - o[1]) / r, x - lift * (x - o[0]) / r] : [z - lift * Q.nz[i] / 127, y - lift * Q.ny[i] / 127, x - lift * Q.nx[i] / 127]);
-  }
+  for (const k of on) points.push(onto(placeOf(line[k], f), lift));
   return points;
 }
 function fibreLinks(some) {  // where two of them meet: one winding, or two neighbours, then the fibre along the scroll lies further in. Those that VC3D has set by itself are left out. As links() in src/tl_marks.py
@@ -989,12 +992,12 @@ S.open = async (text, told) => {  // sets them all, and the links between the fi
 const ASKS = "“Access other apps and services on this device”";  // the words of Chrome and Edge, when they ask whether a page may read from 127.0.0.1
 const MUCH = 0.03; let FILE = null;  // MUCH: as in src/tl_live.py. FILE: { handle, stamp, had, bad }; had: what was in it the last time, and which mark it is
 S.address = text => {  // a file at an address (?marks=) instead of one that was dropped: a handle of the same kind. Whether it has been changed is seen by its text
-  let u; try { u = new URL(text, location.href); } catch { throw new Error("this is no address."); }
+  let u; try { u = new URL(text, location.href); } catch { throw new Error("this is not an address."); }
   const here = ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname), git = u.hostname === "github.com" && /^\/([^/]+\/[^/]+)\/(?:blob|raw)\/(.+)$/.exec(u.pathname); if (git) u = new URL(`https://raw.githubusercontent.com/${git[1]}/${git[2]}`);
   if (u.protocol !== "https:" && !(here && u.protocol === "http:")) throw new Error("only https addresses can be read, and http ones on this computer (127.0.0.1, localhost).");
   let last = null, turn_ = 0; const fail = text => Object.assign(new Error(text), { away: true }), state = async () => { for (const name of ["loopback-network", "local-network-access"]) try { return (await navigator.permissions.query({ name })).state; } catch { /* a browser that does not know it */ } };
   return { kind: "file", away: true, here, host: u.host, name: decodeURIComponent(u.pathname.split("/").pop()) || u.pathname, getFile: async () => {
-    let r; try { r = await fetch(u.href, { cache: "no-store" }); } catch { const may = here && await state(); throw fail(!here ? "no answer, or its server does not let other pages read it (CORS). The page keeps asking." : may === "denied" ? `the browser has blocked ${ASKS} for this page. The icon beside the address of the page changes that.` : `no answer. Is src/serve_marks.py running${["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) ? "?" : `, and has the browser blocked ${ASKS} for this page? The icon beside the address of the page shows it.`} The page keeps asking.`); }
+    let r; try { r = await fetch(u.href, { cache: "no-store" }); } catch { const may = here && await state(); throw fail(!here ? "no answer, or its server does not let other pages read it (CORS). The page keeps asking." : may === "denied" ? `the browser has blocked ${ASKS} for this page. The icon next to the address of the page changes that.` : `no answer. Is src/serve_marks.py running${["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) ? "?" : `, and has the browser blocked ${ASKS} for this page? The icon next to the address of the page shows it.`} The page keeps asking.`); }
     if (!r.ok) throw Object.assign(fail(`the server says ${r.status}. The page keeps asking.`), here && r.status === 404 && !/only one file/.test(await r.text().catch(() => "")) ? { waits: last === null ? "first" : "next" } : {}); const now = await r.text(); if (now !== last) { last = now; turn_++; } return { lastModified: turn_, text: async () => last };  // waits: VC3D has not written it yet
   } };
 };
@@ -1034,13 +1037,18 @@ S.surface = async () => {
 };
 // ---- the page as the solver for VC3D. src/tl_vc3d.py --page serves this page on 127.0.0.1 and opens it with ?vc3d: then the page asks that program for work again and again, and
 // answers; the program brings the answers into VC3D. Whoever traces there does not look at the page, and a browser slows the timers of such a page: so nothing here waits for one
-const TRACED = new Map(), FROM = { handle: { name: "VC3D", away: true }, stamp: 0, had: new Map(), bad: 0 }, CUTS = 12, ACROSS = 0.8, DOT = 0.05, ROUGH = 0.3;  // TRACED: the fibres of VC3D by their uuid, each with its mark. The others as in src/tl_live.py
+const TRACED = new Map(), FROM = { handle: { name: "VC3D", away: true }, stamp: 0, had: new Map(), bad: 0 }, CUTS = 12, ACROSS = 0.8, DOT = 0.05, ROUGH = 0.3, NEXT = 0.15;  // TRACED: the fibres of VC3D by their uuid, each with its mark. The others as in src/tl_live.py
 function setPoints(c) {  // of every point that somebody has set z y x and the way of the fibre there, in voxels of the run: set_points() in src/tl_marks.py
   const line = setByPeople(c), f = voxelsOf(c), far = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (line.length < 2) return [];
   return (c.control_points || []).map(q => {
     const p = q.position || q; let k = 0; line.forEach((v, i) => { if (far(v, p) < far(line[k], p)) k = i; });
     const a = line[Math.min(k + 4, line.length - 1)], b = line[Math.max(k - 4, 0)], l = Math.max(Math.sqrt(far(a, b)), 1e-9); return [...[2, 1, 0].map(i => (p[i] + 0.5) / f - 0.5), ...[2, 1, 0].map(i => (a[i] - b[i]) / l)].map(v => Math.round(1e4 * v) / 1e4);
   });
+}
+function pointsOf(c, first) {  // the same points: z y x moved onto the sheet as the others of the fibre, how far round the core the fibre has come there, in turns, and z y x as they were set. first: the first point of its mark. points_of() in src/tl_live.py
+  const line = setByPeople(c), f = voxelsOf(c), some = (c.control_points || []).map(q => q.position || q), far = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (line.length < 2 || !some.length) return [];
+  let last = turn(first[2], first[1], first[0]); const way = line.map(v => { const [z, y, x] = placeOf(v, f); return last += near1(turn(x, y, z) - last); }), at = fibreLine(c, some);
+  return some.map((p, j) => { let k = 0; line.forEach((v, i) => { if (far(v, p) < far(line[k], p)) k = i; }); return [...at[j], way[k], ...placeOf(p, f)].map(v => Math.round(1e4 * v) / 1e4); });
 }
 function across(r, cuts) {  // where a surface runs in the planes across a fibre, as points x y z in voxels of the scan: across() in src/tl_live.py. r: what surfaceFiles() gives
   const [x, y, z] = [0, 1, 2].map(i => new Float32Array(r.files[i][1].buffer, 8, r.rows * r.columns)), step = EVERY * A.unit, n = Math.ceil(1000 * ACROSS / step), out = [], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -1058,15 +1066,36 @@ function across(r, cuts) {  // where a surface runs in the planes across a fibre
   }
   return out;
 }
-function aside(r, place) {  // how far a surface runs from a place z y x in voxels of the run, in mm: aside() in src/tl_live.py. r: what surfaceFiles() gives
+function aside(r, place, [r0, r1, c0, c1] = [0, r.rows, 0, r.columns]) {  // how far a surface runs from a place z y x in voxels of the run, in mm: aside() in src/tl_live.py. r: what surfaceFiles() gives. Then: this part of its rows and columns only
   const [x, y, z] = [0, 1, 2].map(i => new Float32Array(r.files[i][1].buffer, 8, r.rows * r.columns)), m = place.map(v => (v + 0.5) * A.unit / A.um - 0.5), far = v => Math.hypot(v[0] - m[0], v[1] - m[1], v[2] - m[2]); let least = Infinity, near = 0;
-  z.forEach((v, k) => { const d = v > 0 ? far([v, y[k], x[k]]) : Infinity; if (d < least) { least = d; near = k; } });
+  for (let i = r0; i < r1; i++) for (let k = i * r.columns + c0; k < i * r.columns + c1; k++) { const d = z[k] > 0 ? far([z[k], y[k], x[k]]) : Infinity; if (d < least) { least = d; near = k; } }
   const i0 = Math.floor(near / r.columns), j0 = near % r.columns;
   for (const [i, j] of [[i0 - 1, j0 - 1], [i0 - 1, j0], [i0, j0 - 1], [i0, j0]]) {  // and inside the four cells around that vertex
     const k = i * r.columns + j, c = [k, k + 1, k + r.columns, k + r.columns + 1]; if (i < 0 || j < 0 || i + 1 >= r.rows || j + 1 >= r.columns || c.some(q => !(z[q] > 0))) continue;
     for (let s = 0; s <= 1; s += 1 / 8) for (let t = 0; t <= 1; t += 1 / 8) { const w = [(1 - s) * (1 - t), (1 - s) * t, s * (1 - t), s * t]; least = Math.min(least, far([z, y, x].map(v => c.reduce((a, q, e) => a + w[e] * v[q], 0)))); }
   }
   return least * A.um / 1000;
+}
+function leaves(r, points, line, place, seed) {  // the points that somebody has set on a fibre, as far as a surface shows their side of the core at their height: how far it runs beside each, which winding is there, and whether the fibre has left the sheet. leaves() in src/tl_live.py. points: pointsOf(). line: the points of its mark. place, seed: where the surface was asked for, and the piece there
+  const [x, y, z] = [0, 1, 2].map(i => new Float32Array(r.files[i][1].buffer, 8, r.rows * r.columns)), support = new Uint8Array(r.files[3][1].buffer, 8, r.rows * r.columns), step = EVERY * A.unit, out = [];
+  const k = numberOf(), full = i => { const p = A.sense * (turnOf(i) - A.cut); return k[i] + p - Math.floor(p); }, on = follow(line), way = []; line.forEach((p, j) => { const t = turn(p[2], p[1], p[0]); way.push(j ? way[j - 1] + near1(t - way[j - 1]) : t); });
+  const nearest = p => line.reduce((a, v, j) => { const d = Math.hypot(v[0] - p[0], v[1] - p[1], v[2] - p[2]); return d < a[0] ? [d, j] : a; }, [Infinity, 0]), from = (i, j) => full(i) - A.sense * (way[j] + near1(turnOf(i) - way[j])), [far, first] = nearest(place); let here = null;  // the number and the turn of its sheet are this much more than the way round that the fibre has come
+  if (far * A.unit < 1000) here = from(seed, first);
+  else {  // the place is one of another fibre: the number that most of the points have
+    const some = on.map((i, j) => i < 0 ? null : from(i, j)).filter(v => v !== null), many = new Map(); if (!some.length) return out;
+    for (const v of some) { const d = Math.round(v - some[0]); many.set(d, (many.get(d) || 0) + 1); } here = some[0] + [...many].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+  }
+  const high = Array.from({ length: r.rows }, (_, i) => { for (let c = 0; c < r.columns; c++) if (z[i * r.columns + c] > 0) return z[i * r.columns + c]; return Infinity; });
+  points.forEach(([pz, py, px, t, ...set], j) => {
+    const own = here + A.sense * t, m = [pz, py, px].map(v => (v + 0.5) * A.unit / A.um - 0.5), i = high.reduce((a, v, q) => Math.abs(v - m[0]) < Math.abs(high[a] - m[0]) ? q : a, 0); if (Math.abs(high[i] - m[0]) * A.um >= step) return;  // above or below it
+    let least = Infinity, c = -1; for (let q = 0; q < r.columns; q++) if (z[i * r.columns + q] > 0 && Math.abs(r.turns[q] - own) < 0.15) { const [a, b] = [x, y].map(v => (v[i * r.columns + q] + 0.5) * A.um / A.unit - 0.5), d = Math.abs(near1(turn(a, b, pz) - t)); if (d < least) { least = d; c = q; } }
+    const o = coreAt(pz), q = i * r.columns + c; if (c < 0 || least * 2 * Math.PI * Math.hypot(py - o[1], px - o[0]) * A.unit >= 1.5 * step) return;  // it does not reach so far, or has a hole there
+    const w = 3 + Math.ceil(Math.hypot(z[q] - m[0], y[q] - m[1], x[q] - m[2]) * A.um / step), mm = aside(r, [pz, py, px], [Math.max(0, i - w), Math.min(r.rows, i + w + 1), Math.max(0, c - w), Math.min(r.columns, c + w + 1)]);
+    const at = (...p) => { let e = beside(...p); if (!e.length) e = beside(...p, 0, 2 * HEIGHT); return e.sort((a, b) => a[0] - b[0]).map(v => full(v[1])); }, click = at(...set), there = at(pz, py, px), same = v => Math.round(v - own) === 0;  // the pieces under the point: as a click there finds them, and as the fibre is followed
+    const e = nearest([pz, py, px])[1], next = [0, -1, 1, -2, 2].map(d => on[e + d]).find(v => v >= 0), parted = next !== undefined && !same(full(next)), [found] = parted ? [full(next)] : [...click, ...there];  // parted: for some millimetres around it the numbers have the fibre on another sheet
+    out.push({ point: j + 1, mm, winding: found === undefined ? null : Math.floor(found) - A.first + 1, off: ![...click, ...there].some(same) && (parted || mm > NEXT && support[q] === 2), at: set.reverse().map(v => Math.round((v + 0.5) * A.unit / A.um - 0.5)) });
+  });
+  return out;
 }
 const base64 = b => { let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
 S.vc3d = {  // what it is asked, in the words of a live session (src/tl_live.py)
@@ -1079,12 +1108,12 @@ S.vc3d = {  // what it is asked, in the words of a live session (src/tl_live.py)
     const some = [...TRACED.values()].filter(q => q.m), names = new Map(some.map(q => [q.m.name, q.c])), now = new Map([...some.map(q => [signOf(q.m), { m: q.m }]), ...fibreLinks(some.map(q => q.c)).map(q => [JSON.stringify(q), { q, there: names }])]);
     const fresh = [...now].filter(([key]) => !FROM.had.has(key)), gone = [...FROM.had.keys()].filter(key => !now.has(key)), file = FILE; let r;
     FILE = FROM; FLAT.later = true; try { r = await S.takes({ fresh, gone, stamp: 0 }); } finally { FILE = file; FLAT.later = false; }  // no strip is made for every single one of them
-    if (r.last) r.last.cuts = setPoints(names.get(r.last.name)).slice(-CUTS); return { ...r, last: r.last || null };
+    if (r.last) { const c = names.get(r.last.name); r.last.cuts = setPoints(c).slice(-CUTS); r.last.points = pointsOf(c, some.find(q => q.c === c).m.points[0]); } return { ...r, last: r.last || null };
   },
-  async sheet({ point, wide = 60, high = 12, cuts = [], fibre = null }) {  // the sheet through a place (z y x) as a surface. wide, high: mm to either side. fibre: the name of one that lies on it
+  async sheet({ point, wide = 60, high = 12, cuts = [], fibre = null, points = [] }) {  // the sheet through a place (z y x) as a surface. wide, high: mm to either side. fibre: the name of one that lies on it. points: those that somebody has set on it, as fibres() gives them
     await loaded; await smallPictures(); let i = under(...point); if (i < 0) i = under(...point, 0, 2 * HEIGHT); const m = fibre && kept.findLast(q => q && q.name === fibre), r = i < 0 ? null : surfaceFiles(i, point[0], "", wide, Math.min(high, A.high || high), m ? follow(m.points).filter(q => q >= 0) : []); if (!r) return null;
     const most = r.apart > ROUGH && surfaceFiles(i, point[0], "", Math.min(wide, NEARBY), Math.min(high, A.high || high), null);  // where a number lies on two sheets: the surface without this place, with most of the pieces
-    return { files: Object.fromEntries(r.files.map(([name, b]) => [name.split("/").pop(), base64(b)])), winding: r.winding, winding_shown: r.winding_shown, area_cm2: r.area_cm2, detected_cm2: r.detected_cm2, across: across(r, cuts), aside: aside(r, point), apart: most ? aside(most, point) : 0 };
+    return { files: Object.fromEntries(r.files.map(([name, b]) => [name.split("/").pop(), base64(b)])), winding: r.winding, winding_shown: r.winding_shown, area_cm2: r.area_cm2, detected_cm2: r.detected_cm2, across: across(r, cuts), aside: aside(r, point), apart: most ? aside(most, point) : 0, leaves: m && points.length ? leaves(r, points, m.points, point, i) : [] };
   }
 };
 if (new URLSearchParams(location.search || "").has("vc3d")) (async () => {
@@ -1108,7 +1137,7 @@ if (new URLSearchParams(location.search || "").has("vc3d")) (async () => {
     } catch (e) { a.error = String(e && e.message || e); } finally { busy = working = false; }
     if (!over) await fetch("vc3d/answer", { method: "POST", headers, body: JSON.stringify({ ...a, page: me }) }).catch(() => {}); if (sum && !document.hidden) later = setTimeout(show, 400);
   }
-  says("another tab works for it now. This one can be closed.");
+  says("another tab has taken over. This one can be closed.");
 })();
 
 const painted = () => new Promise(r => { const t = setTimeout(r, 90); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); });  // what has been written is on the screen, before a long computation
@@ -1252,7 +1281,7 @@ function offScroll(W, H) {  // does the window lie beside the papyrus of this pl
 }
 let bare = Boolean(A.tiles) && !A.tiles.length;  // a page without a picture of the scan (web/export_live.py --tiles none) says so, until somebody has read it
 function sayHere(blank, lost, W, H) {  // in the middle, where there is nothing to be seen: the picture is still to come, it did not come, or there is no papyrus at this place
-  const h = $("here"), none = !blank && !lost && !bare && offScroll(W, H), text = bare ? "This page solves for VC3D, which shows the scan. Here are only the pieces of sheet, in the colours of their windings." : blank ? "Loading the scan ..." : lost ? "The scan did not come." : "No papyrus here."; h.classList.toggle("on", blank || lost || none || bare); if (!blank && !lost && !none && !bare) return;
+  const h = $("here"), none = !blank && !lost && !bare && offScroll(W, H), text = bare ? "This page solves for VC3D, which shows the scan. Here you see only the pieces of sheet, in the colours of their windings." : blank ? "Loading the scan ..." : lost ? "The scan did not load." : "No papyrus here."; h.classList.toggle("on", blank || lost || none || bare); if (!blank && !lost && !none && !bare) return;
   if (h.firstChild.textContent === text) return; h.classList.toggle("bare", bare); h.firstChild.textContent = text; const b = h.lastChild; b.hidden = blank; b.textContent = bare ? "OK" : lost ? "Try again" : "Show this plane"; b.title = lost || bare ? "" : "The whole cross-section at this height, as large as it fits"; b.onclick = bare ? () => { bare = false; draw(); } : lost ? () => { for (const [key, t] of tiles) if (t.lost) tiles.delete(key); draw(); } : wholePlane;
 }
 function wholePlane() {  // all of the papyrus at this height, above the strip and the words
@@ -1312,14 +1341,14 @@ function who() {  // the same sheet in every unrolling, or, with a question, the
   requestAnimationFrame(() => document.documentElement.style.setProperty("--flat", $("flat").offsetHeight + "px"));
   if (!WHO.length || !layAt && !asking) return; const credit = () => { if (!A.credit) return; const s = document.createElement("small"); s.innerHTML = A.credit; w.append(s); };
   const add = (text, title, press, kind) => { const b = document.createElement("button"); b.innerHTML = text; b.title = title; b.onclick = press; if (kind) b.classList.add(kind); w.append(b); return b; };
-  const told = document.createElement("p"); told.textContent = asking ? "Who counts how many windings from the one sheet to the other:" : "How much of this sheet each unrolling has, 3 cm to either side of the middle:"; w.append(told);
+  const told = document.createElement("p"); told.textContent = asking ? "How many windings each unrolling counts between the two sheets:" : "How much of this sheet each unrolling has, 3 cm to either side of the middle:"; w.append(told);
   if (asking) {
     const q = offer.e.places[offer.k];
     if (!offer.e.state) { add(`${["", "One", "Two", "Three"][Math.abs(offer.e.more)] || Math.abs(offer.e.more)} ${offer.e.more > 0 ? "more" : "fewer"}<kbd>O</kbd>`, "The other count is right, and it holds all the way round. Everything outside moves along", () => set(true), "main"); add("No<kbd>X</kbd>", "Our count is right. On to the next suggestion", no); }
     if (offer.e.places.length > 1) add("Another side<kbd>R</kbd>", "The same question on another side of the core", () => question(offer.e, (offer.k + 1) % offer.e.places.length));
-    ["TurnLinks", ...WHO].forEach((name, i) => { const v = i ? (q.counts || {})[name] : q.has; add(`${brief(name)}${v === undefined ? "" : ` ${v}`}<kbd>${i + 1}</kbd>`, v === undefined ? `${name} does not have both sheets here. Shows its numbers` : `${name} counts ${v} from the one to the other. Shows its numbers`, () => look(i ? i - 1 : null, q.points[0]).then(who), (SHOW === null ? 0 : SHOW + 1) === i ? "on" : ""); }); return credit();
+    ["TurnLinks", ...WHO].forEach((name, i) => { const v = i ? (q.counts || {})[name] : q.has; add(`${brief(name)}${v === undefined ? "" : ` ${v}`}<kbd>${i + 1}</kbd>`, v === undefined ? `${name} does not have both sheets here. Shows its numbers` : `${name} counts ${v} from one to the other. Shows its numbers`, () => look(i ? i - 1 : null, q.points[0]).then(who), (SHOW === null ? 0 : SHOW + 1) === i ? "on" : ""); }); return credit();
   }
-  ["TurnLinks", ...WHO].forEach((name, i) => { const v = WHOLE[i], b = add(`${brief(name)}${v === undefined || v === null ? "" : ` ${Math.round(100 * v)} %`}<kbd>${i + 1}</kbd>`, v === null ? `${name} has no surface here` : `Shows the same sheet as ${name} has it. The number: on so much of the middle 6 cm of this strip there is a detected sheet that has this winding ${i ? `in ${name}` : "number"}`, () => lay(layAt, i ? i - 1 : null), (BY === null ? 0 : BY + 1) === i ? "on" : ""); b.disabled = v === null; }); credit();
+  ["TurnLinks", ...WHO].forEach((name, i) => { const v = WHOLE[i], b = add(`${brief(name)}${v === undefined || v === null ? "" : ` ${Math.round(100 * v)} %`}<kbd>${i + 1}</kbd>`, v === null ? `${name} has no surface here` : `Shows the same sheet as ${name} has it. The number: the share of the middle 6 cm of this strip where a detected sheet has this winding ${i ? `in ${name}` : "number"}`, () => lay(layAt, i ? i - 1 : null), (BY === null ? 0 : BY + 1) === i ? "on" : ""); b.disabled = v === null; }); credit();
 }
 const still = async () => { if (trying) { if (S.quit) S.quit(); await trying; } };  // whoever wants something does not wait for a trial
 async function foresee() {  // what T would do: the part is taken over, looked at and given back at once
@@ -1334,7 +1363,7 @@ const hurts = r => r && !r.gone && (r.torn > 100 || r.whole !== undefined && WHO
 function effect(r) {  // in words
   const T = TOUCH || NARROW.matches ? "Taking it over" : "T";
   if (r === undefined) return S.effect && !busy ? ` Trying out what ${T === "T" ? "T would do" : "taking it over would do"} ...` : ""; if (r === null) return " There is too little of it in the frame.";
-  if (r.gone) return ` ${T} would move much: the search takes more than eight seconds.`; if (!r.changed) return ` ${T} would change nothing.`;
+  if (r.gone) return ` ${T} would move a lot: the search takes more than eight seconds.`; if (!r.changed) return ` ${T} would change nothing.`;
   const t = Math.abs(r.torn), pc = v => Math.round(100 * (v ?? 0)), dots = (n, less) => `${N(n)} ${less ? "fewer" : "more"}`;
   return ` ${T} would move ${N(r.moved ?? r.changed)} pieces of sheet, and TurnLinks would have ${pc(r.whole)} % of this sheet instead of ${pc(WHOLE[0])} %. White dots: ${dots(t, r.torn < 0)}${r.torn > 100 ? ", so a sheet is torn elsewhere" : ""}.${r.red ? ` Red dots in this plane: ${dots(Math.abs(r.red), r.red < 0)}.` : ""}`;
 }
@@ -1367,7 +1396,7 @@ async function flatWait(again = false) {  // again: after a mark, the same place
 }
 function naming(again = false) {  // what the strip shows
   const n = FL.winding === null ? "" : `Winding ${FL.winding}`, was = n && FW && FW.winding !== FL.winding && again;
-  const edge = BY !== null ? `.${effect(FL.effect)}` : `${n ? ", the" : "The"} sheet with the white edge${NARROW.matches ? "" : ", laid flat as the numbers are now"}.`;
+  const edge = BY !== null ? `.${effect(FL.effect)}` : `${n ? ", the" : "The"} sheet with the white edge${NARROW.matches ? "" : ", laid flat by the current numbers"}.`;
   caption(BY === null ? n : has(BY), (was ? `, ${FW.winding} before. The same place in the middle, and the sheet that runs through it now.` : edge) + (NARROW.matches || BY !== null ? "" : ` Papyrus: scan.${FL.inked ? " Writing: ink prediction." : ""}`)); who(); say();
   clearTimeout(lay.t); if (BY === null) lay.t = setTimeout(() => { const s = $("fs").lastChild; s.style.opacity = 0; lay.t = setTimeout(() => { s.textContent = ""; }, 700); }, was ? 12000 : 6000);  // it would hide the papyrus
 }
@@ -1532,7 +1561,7 @@ async function patient(start) {  // start: what the solver has to do. Most answe
   let long = false; const t0 = performance.now(), t = setInterval(() => {
     const s = (performance.now() - t0) / 1000; if (s < 0.5) return;
     $("time").textContent = `Solving ... ${s.toFixed(1)} s`; if (long) return; long = true;
-    $("what").textContent = "The search for the new minimum goes far through the scroll. ";
+    $("what").textContent = "The search for the new minimum has to go far through the scroll. ";
     if (S.quit) { const b = document.createElement("button"); b.innerHTML = "Give it up<kbd>Z</kbd>"; b.onclick = () => S.quit(); $("what").append(b); }
   }, 100);
   try { return await start(); } finally { clearInterval(t); works(""); $("time").textContent = "Ready"; $("what").textContent = ""; }  // whoever has asked writes the answer
@@ -1589,27 +1618,27 @@ const idle = () => !points.length && !offer && performance.now() - touched > 400
 let SOURCE = null;  // the file that the page follows: one that was dropped, or one at an address (?marks=)
 function follows(trouble = "", first = false, waits = "") {  // says so, where the invitation to drop one was. waits: the file is not there yet: "first", or "next" if it was there before
   const p = $("from"), b = document.createElement("b"), at = SOURCE.away ? ` at ${SOURCE.host}` : ""; b.textContent = SOURCE.name;
-  const [one, two] = waits ? [`Waiting for the ${waits} export of `, `${at}.`] : trouble ? ["", `${at}: ${trouble}`] : first ? ["Asking for ", `${at} ...${SOURCE.here && location.protocol === "https:" ? ` The browser may ask first. Edge and Chrome call this ${ASKS}: allow it.` : ""}`] : ["Following ", `${at}: ${SOURCE.away ? "what is new in it" : "save or export into it again, and what is new"} comes in by itself.`];
+  const [one, two] = waits ? [`Waiting for the ${waits} export of `, `${at}.`] : trouble ? ["", `${at}: ${trouble}`] : first ? ["Asking for ", `${at} ...${SOURCE.here && location.protocol === "https:" ? ` The browser may ask first. Edge and Chrome call this ${ASKS}: allow it.` : ""}`] : ["Following ", `${at}: ${SOURCE.away ? "whatever is new in it" : "save or export to it again, and whatever is new"} is taken in automatically.`];
   $("drop").classList.add("follows"); $("drop").classList.toggle("trouble", Boolean(trouble) && !waits); if (p.textContent !== one + SOURCE.name + two) p.replaceChildren(one, b, two);
 }
 let asking = false;
 async function again() {  // the page without a server: has the file that it follows been saved once more?
   if (busy || trying || asking) return; asking = true; let q = null;
-  try { q = await S.saved(); follows(); if (!q || busy) return; } catch (e) { if (e.away) follows(e.message, false, e.waits); else { $("time").textContent = "Not read"; $("what").textContent = e.message; } return; } finally { asking = false; }
+  try { q = await S.saved(); follows(); if (!q || busy) return; } catch (e) { if (e.away) follows(e.message, false, e.waits); else { $("time").textContent = "Could not read it"; $("what").textContent = e.message; } return; } finally { asking = false; }
   busy = true; try {
     if (q.at && idle()) { leave(); guide = null; say(); await Promise.race([visit([Math.round(q.at[0]), q.at[2], q.at[1]]), wait(6000)]); await wait(700); }  // so that one sees what the only new mark changes
     const r = await patient(() => S.takes(q)); await came(r, r.at && !q.at && idle());
   } finally { busy = false; }
 }
 async function came(r, there) {  // there: the page goes to where most has changed
-  core(r); if (there) { $("what").textContent = "The page goes to where most has changed."; leave(); guide = null; say(); await Promise.race([visit([Math.round(r.at[0]), r.at[2], r.at[1]]), wait(6000)]); } await load(); const q = [r.came && `${N(r.came)} in`, r.went && `${N(r.went)} out`, r.left && `${N(r.left)} still to come`].filter(Boolean).join(", ");
+  core(r); if (there) { $("what").textContent = "The page goes to the place where most has changed."; leave(); guide = null; say(); await Promise.race([visit([Math.round(r.at[0]), r.at[2], r.at[1]]), wait(6000)]); } await load(); const q = [r.came && `${N(r.came)} in`, r.went && `${N(r.went)} out`, r.left && `${N(r.left)} still to come`].filter(Boolean).join(", ");
   $("time").textContent = r.seconds < 1 ? (1000 * r.seconds).toFixed(0) + " ms" : r.seconds.toFixed(1) + " s";
-  $("what").innerHTML = `<b></b>: ${q}. ` + (r.changed ? `<b>${N(r.changed)} pieces of sheet</b> have another number now.` : "No number had to change.") + (r.much ? ` <b>One mark alone has moved ${Math.round(100 * r.much[1] / A.pieces)} % of the scroll</b>, which is a lot: <span></span>. Is it right? “Remove” in the list takes it away.` : "") + (r.odd ? ` <b>Look at this link again</b>: <i></i>.` : ""); $("what").firstElementChild.textContent = r.file; if (r.much) $("what").querySelector("span").textContent = r.much[0]; if (r.odd) $("what").querySelector("i").textContent = r.odd.join(": ");
+  $("what").innerHTML = `<b></b>: ${q}. ` + (r.changed ? `<b>${N(r.changed)} pieces of sheet</b> have a different number now.` : "No number had to change.") + (r.much ? ` <b>One mark alone has moved ${Math.round(100 * r.much[1] / A.pieces)} % of the scroll</b>, which is a lot: <span></span>. Is it right? “Remove” in the list takes it away.` : "") + (r.odd ? ` <b>Look at this link again</b>: <i></i>.` : ""); $("what").firstElementChild.textContent = r.file; if (r.much) $("what").querySelector("span").textContent = r.much[0]; if (r.odd) $("what").querySelector("i").textContent = r.odd.join(": ");
   if (!there) await after(r, false); busy = false;
 }
 async function change(d, on) {  // sets a mark (again) or takes it away
   if (note === compared) note = null; await still(); const q = d.mark, r = await patient(() => on ? S.mark(q.m) : S.undo(q.k)); core(r); if (!r || r.gone) { if (r) tell(r, on ? q.m : null); return false; }
-  q.k = on ? r.mark : null; last = null; tell(r, on ? q.m : null, on ? "Set again. " : "Mark taken away. "); if (q.e) q.e.state = on ? "taken" : null; if (!on) for (const e of ideas) if (e.state === "settled" || e.state === "hurts") e.state = null; chips(); await load(); await after(r, on); return true;
+  q.k = on ? r.mark : null; last = null; tell(r, on ? q.m : null, on ? "Set again. " : "Mark removed. "); if (q.e) q.e.state = on ? "taken" : null; if (!on) for (const e of ideas) if (e.state === "settled" || e.state === "hurts") e.state = null; chips(); await load(); await after(r, on); return true;
 }
 async function undo(k) {  // k: this mark of the list goes. Else what was done last is taken back
   if (busy) return;
@@ -1630,11 +1659,11 @@ function tell(r, m, first = "") {
   if (r.gone) { $("time").textContent = "Given up"; $("what").textContent = "Nothing has changed, and the numbers are as good as before."; return; }
   NEW = null; const moved = r.moved ?? r.changed, ms = r.seconds * 1000, cm = moved * CM2, miss = m && r.missed || [], t = Math.abs(r.torn);
   $("time").textContent = ms < 1 ? "under 1 ms" : ms < 1000 ? ms.toFixed(0) + " ms" : (ms / 1000).toFixed(1) + " s";
-  const kept = !m || !r.steps || !miss.length ? "" : r.steps > 12 ? ` <b>Not kept</b> at ${miss.length} of ${r.steps} steps between its points.` : ` <b>Not kept:</b> from the ${TH(miss[0][0] + 1)} to the ${TH(miss[0][1] + 1)} point you said ${miss[0][2]}, the numbers still say ${miss[0][3]}. Another mark, or the scan all around, holds them.`;
-  const dots = t < 1 ? "" : ` White dots: about ${N(t)} ${r.torn < 0 ? "fewer" : "<b>more</b>"}${!m || r.torn < 0 ? "." : m.all_round ? `, most of them at the heights where the winding comes in or goes out (${key("N", "Next doubtful place")} shows one). The sheets outside are the same as before and have other numbers. So what decides is the count, at several sides, and not the strip.` : r.torn > 100 ? `: now the scan disagrees in another place. ${key("N", "Next doubtful place")} shows where. Look there before you go on; ${TOUCH || NARROW.matches ? "“Undo” takes the mark back." : "hold <b>B</b> to see what it was before, <b>Z</b> takes the mark back."}` : "."}`;
-  $("what").innerHTML = first + (r.changed ? `<b>${N(moved)} pieces of sheet</b> have another number now, about ${cm < 1 ? cm.toFixed(1) : N(cm)} cm²${r.planes ? `, between ${(r.planes[0] * A.unit / 1e4).toFixed(1)} and ${(r.planes[1] * A.unit / 1e4).toFixed(1)} cm of height` : ""}.` : miss.length ? "No number has changed." : m ? "No number had to change: they agree with the mark." : "No number has changed.")
-    + kept + (r.changed ? `${dots}<i></i>${m && r.steps && !miss.length ? " The mark is kept." : ""}` : "") + (r.not_along > 0.3 * r.along ? " <b>Not all of this cross-section went along:</b> the scan speaks against it. Count at another place, too." : "") + (m && last ? " Does this count hold all the way round the core? Then press <b>O</b>." : "") + (r.changed ? ` All ${N(A.pieces)} numbers together are again the exact minimum.` : "");
-  if (NARROW.matches) { told = { text: `<b>${$("time").textContent}</b> ${r.changed ? `${N(moved)} pieces of sheet have another number now, about ${cm < 1 ? cm.toFixed(1) : N(cm)} cm².${t < 1 ? "" : ` White dots: ${N(t)} ${r.torn < 0 ? "fewer" : "more"}.`}` : "No number had to change."}`, until: performance.now() + 8000 }; clearTimeout(tell.t); tell.t = setTimeout(say, 8100); }
+  const kept = !m || !r.steps || !miss.length ? "" : r.steps > 12 ? ` <b>Not kept</b> at ${miss.length} of ${r.steps} steps between its points.` : ` <b>Not kept:</b> from the ${TH(miss[0][0] + 1)} to the ${TH(miss[0][1] + 1)} point you said ${miss[0][2]}, the numbers still say ${miss[0][3]}. Another mark, or the scan all around it, holds them in place.`;
+  const dots = t < 1 ? "" : ` White dots: about ${N(t)} ${r.torn < 0 ? "fewer" : "<b>more</b>"}${!m || r.torn < 0 ? "." : m.all_round ? `, most of them at the heights where the winding comes in or goes out (${key("N", "Next doubtful place")} shows one). The sheets outside are the same as before, but they have different numbers. So what matters is the count, on several sides, and not the strip.` : r.torn > 100 ? `: now the scan disagrees somewhere else. ${key("N", "Next doubtful place")} shows where. Look there before you go on; ${TOUCH || NARROW.matches ? "“Undo” takes the mark back." : "hold <b>B</b> to see how it was before, <b>Z</b> takes the mark back."}` : "."}`;
+  $("what").innerHTML = first + (r.changed ? `<b>${N(moved)} pieces of sheet</b> have a different number now, about ${cm < 1 ? cm.toFixed(1) : N(cm)} cm²${r.planes ? `, between ${(r.planes[0] * A.unit / 1e4).toFixed(1)} and ${(r.planes[1] * A.unit / 1e4).toFixed(1)} cm of height` : ""}.` : miss.length ? "No number has changed." : m ? "No number had to change: they agree with the mark." : "No number has changed.")
+    + kept + (r.changed ? `${dots}<i></i>${m && r.steps && !miss.length ? " The mark is kept." : ""}` : "") + (r.not_along > 0.3 * r.along ? " <b>Not all of this cross-section moved along:</b> the scan contradicts it. Count at another place as well." : "") + (m && last ? " Does this count hold all the way round the core? Then press <b>O</b>." : "") + (r.changed ? ` All ${N(A.pieces)} numbers together are again the exact minimum.` : "");
+  if (NARROW.matches) { told = { text: `<b>${$("time").textContent}</b> ${r.changed ? `${N(moved)} pieces of sheet have a different number now, about ${cm < 1 ? cm.toFixed(1) : N(cm)} cm².${t < 1 ? "" : ` White dots: ${N(t)} ${r.torn < 0 ? "fewer" : "more"}.`}` : "No number had to change."}`, until: performance.now() + 8000 }; clearTimeout(tell.t); tell.t = setTimeout(say, 8100); }
 }
 const EXAMPLE = "example.json";  // what the fibre is called that the page brings along
 async function load() {
@@ -1665,7 +1694,7 @@ function say() {
   else if (note && !points.length) $("hint").innerHTML = note;
   else if (guide && !points.length && !marks.some(Boolean)) $("hint").innerHTML = guide();
   else if (told && !points.length && performance.now() < told.until) $("hint").innerHTML = told.text;  // the answer, where the panel is not beside the scan
-  else $("hint").textContent = points.length ? (mode === "across" ? miscount() ? "Your count and the numbers (red) differ. Enter puts them right here. O: your count holds all the way round the core, and everything outside moves along." : "Click on the next sheet outward. Yellow: the number by your count, red: what the sheet has now. + and − change the count, Backspace takes a point back." : "Click on more places of the same sheet. Backspace takes the last one back.")
+  else $("hint").textContent = points.length ? (mode === "across" ? miscount() ? "Your count and the numbers (red) differ. Enter corrects them here. O: your count holds all the way round the core, and everything outside moves along." : "Click on the next sheet outward. Yellow: the number by your count, red: what the sheet has now. + and − change the count, Backspace takes a point back." : "Click on more places of the same sheet. Backspace takes the last one back.")
     : (mode === "across" ? "Click on one sheet after the other, from the core outward." : "Click on several places that lie on one sheet.") + (TOUCH ? "" : " Drag to move, wheel to zoom, Shift + wheel: other planes.");
   draw();
 }
@@ -1705,7 +1734,7 @@ async function visit(q) {  // a place that the address of the page names: #plane
 }
 const FIRST = A.show || 0, called = by => (WHO[by] || "").replace(/^team-(\d+)-(\d+)$/, (_, y, m) => `the team’s unrolling of ${MONTHS[m - 1]} ${y}`);  // FIRST: who has the sheet at the place where the page begins
 let guide = A.start && WHO.length ? () => {  // a page that begins at a place: what one can do next. A key is named when its button is there
-  if (!P || !K) return "The scan can be looked at already. The coloured sheets and the solver come when everything has been loaded.";
+  if (!P || !K) return "You can look at the scan already. The coloured sheets and the solver come once everything has loaded.";
   if (!FL || WHOLE.length < 2) return "The sheet with the white edge is being laid flat below.";
   return `This sheet has holes. ${TOUCH ? `Tap “${brief(WHO[FIRST])}” below to see it as ${called(FIRST)} has it.` : `<b>${FIRST + 2}</b> shows it as ${called(FIRST)} has it. <b>N</b> goes to the next doubtful place${(A.ideas || []).length ? ", <b>P</b> to a suggested correction" : ""}.`}`;
 } : null;
@@ -1732,10 +1761,10 @@ async function offered(i, pass = false) {  // shows the sheet as it is, then as 
   offer = { text: () => title() + "First the sheet as our numbers have it. It is loading.", e }; chips(); say(); while (!P || !K || !B) await wait(40);
   const gone = () => offer === null || offer.e !== e; await lay(e.place); if (gone()) return;
   if (!e.state && WHOLE.length && (WHOLE[e.by + 1] ?? 0) < (WHOLE[0] ?? 0) + 0.04) { e.state = "settled"; chips(); if (pass) return "settled"; }
-  if (e.state) { offer.text = () => title() + (e.state === "taken" ? "This is the sheet now. Remove, in the list, takes a mark away." : e.state === "no" ? "You said no to it." : e.state === "hurts" ? "To take this over would tear a sheet elsewhere now." : `Another mark has settled this: ${who_} does not have more of this sheet any more.`) + next; return say(); }
-  await wait(700); if (gone()) return; offer.text = () => title() + (FL && FL.by === e.by ? `This is the sheet as ${who_} has it. The solver tries out what taking it over would change.` : `Now the sheet as ${who_} has it. It is loading.`); await lay(e.place, e.by); if (gone()) return;
+  if (e.state) { offer.text = () => title() + (e.state === "taken" ? "This is the sheet now. “Remove” in the list takes a mark away." : e.state === "no" ? "You said no to it." : e.state === "hurts" ? "Taking this over would now tear a sheet elsewhere." : `Another mark has settled this: ${who_} does not have more of this sheet any more.`) + next; return say(); }
+  await wait(700); if (gone()) return; offer.text = () => title() + (FL && FL.by === e.by ? `This is the sheet as ${who_} has it. The solver is trying out what taking it over would change.` : `Now the sheet as ${who_} has it. It is loading.`); await lay(e.place, e.by); if (gone()) return;
   if (hurts(await FL.trial)) { e.state = "hurts"; chips(); if (gone()) return; if (pass) return "settled"; }
-  if (gone()) return; offer.text = () => title() + `${who_} has more of this sheet${WHOLE.length ? `: ${pc(WHOLE[e.by + 1] ?? 0)} instead of ${pc(WHOLE[0] ?? 0)} %` : ""}. Do fibres and letters run on? Do the colours in the section${BY === null ? ", now ours," : `, now those of ${WHO[BY]},`} follow the sheets? (${key(1, "TurnLinks")} shows ours, ${key(e.by + 2, who_)} theirs.) ${key("T", "Take the framed part")} takes what has a yellow edge, ${key("X", "No")} says no,${next}`; say();
+  if (gone()) return; offer.text = () => title() + `${who_} has more of this sheet${WHOLE.length ? `: ${pc(WHOLE[e.by + 1] ?? 0)} instead of ${pc(WHOLE[0] ?? 0)} %` : ""}. Do fibres and letters run on? Do the colours in the section${BY === null ? ", now ours," : `, now those of ${WHO[BY]},`} follow the sheets? (${key(1, "TurnLinks")} shows ours, ${key(e.by + 2, who_)} theirs.) ${key("T", "Take the framed part")} takes the part with the yellow edge, ${key("X", "No")} says no,${next}`; say();
 }
 async function question(e, k, pass = false) {  // other unrollings count otherwise all the way round: the two sheets at one of some places, as a mark that is not set
   const w = e.places[k], { points: [a, b], has } = w, many = e.places.length, wide = Math.hypot(a[1] - b[1], a[2] - b[2]), cm = v => (v * A.unit / 1e4).toFixed(1), all = l => l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l.at(-1) : l[0];
@@ -1745,8 +1774,8 @@ async function question(e, k, pass = false) {  // other unrollings count otherwi
   const n = found(a) ?? 1, now = (found(b) ?? n + has) - n; if (!e.state && now !== has) { e.state = "settled"; chips(); if (pass) { leave(); return "settled"; } }
   points = [a, b]; numbers = [n, n + has + e.more];
   if (!e.state) { const o = await S.others(z, first); if (!offer || offer.e !== e || !P || !K || o.length !== P.n) return; offer.at = where(o, a, b, e.more); }
-  offer.text = `<b>Suggestion ${ideas.indexOf(e) + 1} of ${ideas.length}, a question.</b> How many windings lie between these two sheets? Our numbers say ${now}, those of ${all(names)} ${has + e.more}. So it is all the way round, from ${cm(e.planes[0])} to ${cm(e.planes[1])} cm of height.${offer.at ? ` Where the line is red, ${names.length > 1 ? "they have" : "it has"} ${word}: ${e.more > 0 ? "is there one sheet, or are there two?" : "are there two sheets, or is it one?"}` : ""} `
-    + (e.state ? `<b>${e.state === "no" ? "You said no to it" : "It is answered already</b>, or another mark has settled it<b>"}.</b>` : `${key(1, "TurnLinks")} shows our numbers, ${key(first + 2, names[0])} those of ${names[0]}${many > 1 ? `, ${key("R", "Another side")} another side of the core (${k + 1} of ${many})` : ""}. ${key("O", "It holds all the way round")} takes the other count${e.changed ? `, and ${N(e.changed)} pieces of sheet move` : ""}. ${key("X", "No")} says no,`) + ` ${key("P", "Next suggestion")} goes on.`;
+  offer.text = `<b>Suggestion ${ideas.indexOf(e) + 1} of ${ideas.length}, a question.</b> How many windings lie between these two sheets? Our numbers say ${now}, those of ${all(names)} ${has + e.more}. It is like this all the way round, from ${cm(e.planes[0])} to ${cm(e.planes[1])} cm of height.${offer.at ? ` Where the line is red, ${names.length > 1 ? "they have" : "it has"} ${word}: ${e.more > 0 ? "is there one sheet, or are there two?" : "are there two sheets, or is it one?"}` : ""} `
+    + (e.state ? `<b>${e.state === "no" ? "You said no to it" : "It has been answered already</b>, or another mark has settled it<b>"}.</b>` : `${key(1, "TurnLinks")} shows our numbers, ${key(first + 2, names[0])} those of ${names[0]}${many > 1 ? `, ${key("R", "Another side")} another side of the core (${k + 1} of ${many})` : ""}. ${key("O", "It holds all the way round")} takes the other count${e.changed ? `, and ${N(e.changed)} pieces of sheet move` : ""}. ${key("X", "No")} says no,`) + ` ${key("P", "Next suggestion")} goes on.`;
   if (NARROW.matches && !e.state) offer.text = `<b>${ideas.indexOf(e) + 1} of ${ideas.length}: how many windings lie between these two sheets?</b> Ours say ${now}, ${all(names)} ${has + e.more}, all the way round.${offer.at ? ` Where the line is red: ${e.more > 0 ? "one sheet, or two?" : "two sheets, or one?"}` : ""}`;  // the rest is on the buttons
   chips(); who(); say();
   await wait(60); const high = C.clientHeight - $("flat").offsetHeight - $("hint").offsetHeight - 30, s = Math.min(12, 0.5 * Math.min(C.clientWidth, high) / Math.max(20, wide));  // both above the text
@@ -1783,7 +1812,7 @@ async function copySpot() {
 }
 addEventListener("paste", e => {
   const m = /^\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*$/.exec(e.clipboardData.getData("text")); if (!m || !A.um || busy || e.target.tagName === "INPUT") return;
-  e.preventDefault(); const [x, y, h] = m.slice(1).map(v => inRun(+v)); if (h < A.z0 || h > A.z1 || x > A.size[2] || y > A.size[1]) return tellFirst(`<b>${m[0].trim()}</b> lies outside of this page. It has the planes ${inScan(A.z0)} to ${inScan(A.z1)}.`);
+  e.preventDefault(); const [x, y, h] = m.slice(1).map(v => inRun(+v)); if (h < A.z0 || h > A.z1 || x > A.size[2] || y > A.size[1]) return tellFirst(`<b>${m[0].trim()}</b> lies outside this page, which has the planes ${inScan(A.z0)} to ${inScan(A.z1)}.`);
   leave(); guide = null; say(); visit([Math.round(h), x, y]);
 });
 C.addEventListener("pointerdown", e => { C.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); hand = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false, button: e.button }; });
@@ -1869,7 +1898,7 @@ if (S.save) {  // the page without a server, for work
   $("save").onclick = () => { const n = S.save(); $("time").textContent = "Saved"; $("what").textContent = `${n} mark${n === 1 ? "" : "s"}, in your downloads. This browser keeps them as well.`; };
   $("send").hidden = !S.send; $("send").onclick = async () => {
     const r = await S.send(); $("time").textContent = r.n ? "Send marks" : "No marks yet";
-    $("what").textContent = !r.n ? "" : r.paste ? "A form on GitHub is open, and your marks are in the clipboard. Paste them there with Ctrl+V." : "A form on GitHub is open, with your marks in it. Nothing is sent before you press the button there.";
+    $("what").textContent = !r.n ? "" : r.paste ? "A form on GitHub is open, and your marks are in the clipboard. Paste them there with Ctrl+V." : "A form on GitHub is open, with your marks in it. Nothing is sent until you press the button there.";
   };
   $("open").onclick = $("pick").onclick = async () => { if (!window.showOpenFilePicker) return $("file").click(); let h; try { h = await showOpenFilePicker({ multiple: true }); } catch (e) { if (e.name !== "AbortError") $("file").click(); return; } await read(await Promise.all(h.map(q => q.getFile())), h[0]); };
   $("file").onchange = async e => { await read(e.target.files); e.target.value = ""; };
@@ -1878,7 +1907,7 @@ if (S.save) {  // the page without a server, for work
     try {
       const r = await fetch(A.example_fibre); if (!r.ok) throw new Error(`the server says ${r.status}`); const c = await r.json(), some = c.type === "vc3d_fiber" ? [c] : c.point_collections || []; if (some.length === 1) some[0].filename = EXAMPLE;
       await read([{ name: EXAMPLE, text: async () => JSON.stringify(c) }], null, false, "An AI traced this fibre in VC3D, at a place where the numbers slip.");
-    } catch (e) { $("time").textContent = "Not read"; $("what").textContent = `The example fibre did not come: ${e.message}.`; } finally { $("try").disabled = false; }
+    } catch (e) { $("time").textContent = "Could not read it"; $("what").textContent = `The example fibre did not load: ${e.message}.`; } finally { $("try").disabled = false; }
   };
   const carried = on => document.body.classList.toggle("carried", on);
   addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; carried(true); } });
@@ -1890,29 +1919,29 @@ async function read(files, handle, stay = false, about = "") {  // handle: where
   for (const f of files) try {
     await S.loaded; const text = await f.text(), { marks } = S.inside(text), stamp = f.lastModified; await (marks.length === 1 && !busy ? alone(marks[0], stay, about) : several(text)); const h = files.length === 1 && S.follow ? await handle : null;
     if (h && h.kind === "file" && (marks.length || h.away)) { S.follow(h, text, stamp); SOURCE = h; follows(); looks ||= setInterval(again, 1000); }
-  } catch (q) { busy = false; works(""); $("time").textContent = "Not read"; $("what").textContent = `${f.name}: ${q.message}`; }
+  } catch (q) { busy = false; works(""); $("time").textContent = "Could not read it"; $("what").textContent = `${f.name}: ${q.message}`; }
 }
 async function fromAddress(text, stay) {  // ?marks=ADDRESS: the file there comes in as if it had been dropped, and the page asks once a second whether it has changed
   try { SOURCE = S.address(text); } catch (e) { SOURCE = { name: text }; return follows(e.message); }
   for (follows("", true); ; await wait(1000)) try {
     const f = await SOURCE.getFile(), now = await f.text(); S.inside(now); return await read([{ name: SOURCE.name, lastModified: f.lastModified, text: async () => now }], SOURCE, stay);
-  } catch (e) { follows(e.away ? e.message : `not to be read yet (${e.message}).`, false, e.waits); }
+  } catch (e) { follows(e.away ? e.message : `cannot be read yet (${e.message}).`, false, e.waits); }
 }
 async function several(text) {  // all marks of a file, one after the other
   busy = true; try { const r = await S.open(text, counted()); busy = false; works(""); return await taken(r); } finally { busy = false; works(""); }
 }
 function counted() {  // says which of many marks is being set
-  let t = 0; return async (k, n) => { if (performance.now() - t < 150) return; t = performance.now(); works("Solving ..."); $("time").textContent = n > 1 ? `Mark ${k} of ${n} ...` : "Solving ..."; $("what").textContent = "All numbers follow every one of them."; await painted(); };
+  let t = 0; return async (k, n) => { if (performance.now() - t < 150) return; t = performance.now(); works("Solving ..."); $("time").textContent = n > 1 ? `Mark ${k} of ${n} ...` : "Solving ..."; $("what").textContent = "All numbers follow each of them."; await painted(); };
 }
 async function alone(m, stay, about) {  // the only mark of a file, as a fibre from VC3D: the page goes to where the numbers part with it, so that one sees what it changes
   const p = await S.slip(m); leave(); guide = null; say();
   if (!stay) { $("time").textContent = "..."; $("what").textContent = `${about || `${m.name || "This mark"}.`} First the sheet as it is now.`; await Promise.race([visit([Math.round(p[0]), p[2], p[1]]), wait(9000)]); await wait(about ? 1600 : 700); }
-  if (S.has(m)) { ring = null; $("time").textContent = "Here already"; $("what").textContent = `${m.name || "This mark"} is one of the marks in the list.`; return; }
+  if (S.has(m)) { ring = null; $("time").textContent = "Already here"; $("what").textContent = `${m.name || "This mark"} is one of the marks in the list.`; return; }
   busy = true; const r = await patient(() => S.mark(m)); busy = false;
   if (!r) { $("time").textContent = "No sheet there"; $("what").textContent = `${m.name}: at least two of its points must lie on a piece of sheet.`; return; }
   ring = null; await said(r, null, m);
 }
-async function taken(r, back = false) { core(r); $("time").textContent = `${r.set || "No new"} mark${r.set === 1 ? "" : "s"}`; $("what").textContent = `${r.set ? `${back ? `This browser has kept ${r.set === 1 ? "it" : "them"} from your last visit.` : "Taken in."} ${r.moved ? `${N(r.moved)} pieces of sheet have another number than ${back ? "without" : "before"}.` : "No number had to change."}` : r.not || r.same ? "" : "There are none in this file."}${r.same ? ` ${r.same} ${r.same === 1 ? "was" : "were"} here already.` : ""}${r.not ? ` ${r.not}${r.set ? " more" : ""} lie on no sheet here.` : ""}${r.odd ? ` Look at ${r.odds > 1 ? `${r.odds} links again, for instance` : "this link again:"} ${r.odd.join(": ")}.` : ""}`; if (!r.set) return; done = []; undone = []; await load(); colours(true); if (FL) flatWait(true); }
+async function taken(r, back = false) { core(r); $("time").textContent = `${r.set || "No new"} mark${r.set === 1 ? "" : "s"}`; $("what").textContent = `${r.set ? `${back ? `This browser has kept ${r.set === 1 ? "it" : "them"} from your last visit.` : "Taken in."} ${r.moved ? `${N(r.moved)} pieces of sheet have a different number than ${back ? "without" : "before"}.` : "No number had to change."}` : r.not || r.same ? "" : "There are none in this file."}${r.same ? ` ${r.same} ${r.same === 1 ? "was" : "were"} here already.` : ""}${r.not ? ` ${r.not}${r.set ? " more" : ""} lie on no sheet here.` : ""}${r.odd ? ` Look at ${r.odds > 1 ? `${r.odds} links again, for instance` : "this link again:"} ${r.odd.join(": ")}.` : ""}`; if (!r.set) return; done = []; undone = []; await load(); colours(true); if (FL) flatWait(true); }
 new ResizeObserver(draw).observe($("stage"));
 if (A.examples && A.examples.length) {
   $("shows").style.display = ""; if (A.shows) $("shows").firstElementChild.textContent = A.shows; let runs = false;
@@ -1927,11 +1956,11 @@ if (A.examples && A.examples.length) {
   $("scroll").textContent = A.scroll; $("about").innerHTML = A.about || ""; const link = $("about").querySelector("a"), about = $("about"), whole = Boolean(S.save && A.about); if (link) document.querySelector("h1").append(link); about.hidden = !A.about || whole;
   const ready = () => {
     document.body.classList.remove("loading"); $("load").hidden = true; $("run").firstChild.style.width = ""; $("time").textContent = "Ready"; say();
-    $("what").innerHTML = whole ? `<span></span> ${about.textContent.length > 70 ? "Where colours are wrong, <b>set a mark</b>: all numbers follow." : `<b>${N(A.pieces)} pieces of sheet</b>: where the colours are wrong, set a mark, and all numbers follow.`}` : `<b>${N(A.pieces)} pieces of sheet</b> are numbered${A.taken ? `, and ${N(A.taken)} marks count already` : ""}. Where the colours are wrong, set a mark: all numbers follow at once.`; if (whole) $("what").firstChild.textContent = about.textContent.trim();
+    $("what").innerHTML = whole ? `<span></span> ${about.textContent.length > 70 ? "Where colours are wrong, <b>set a mark</b>: all numbers follow." : `<b>${N(A.pieces)} pieces of sheet</b>: where the colours are wrong, set a mark, and all numbers follow.`}` : `<b>${N(A.pieces)} pieces of sheet</b> are numbered${A.taken ? `, and ${N(A.taken)} marks are in already` : ""}. Where the colours are wrong, set a mark: all numbers follow at once.`; if (whole) $("what").firstChild.textContent = about.textContent.trim();
     if (!S.flat && A.credit) { about.innerHTML = A.credit; about.hidden = false; }  // else it stands below the strip
   };
   $("ideas").hidden = !(A.ideas || []).length; if (S.loaded) { loading(0, Object.values(A.bytes).reduce((a, b) => a + b, 0)); S.loaded.then(ready, () => {}); } else ready();
-  if (A.watch) { $("what").append(` What you save in ${A.watch} comes in by itself.`); setInterval(news, 1000); }
+  if (A.watch) { $("what").append(` What you save in ${A.watch} is taken in automatically.`); setInterval(news, 1000); }
   const box = $("stage"); view.s = Math.min(box.clientWidth / A.size[2], box.clientHeight / A.size[1]) * 1.25;
   const c = A.core.reduce((a, b) => Math.abs(b[0] - z) < Math.abs(a[0] - z) ? b : a); view.x = c[1]; view.y = c[2];
   const place = () => { const q = location.hash.slice(1).split(",").map(Number); return q.length === 3 && q.every(Number.isFinite) ? q : null; }, named = Boolean(place()), marked = new URLSearchParams(location.search).get("marks"); say(); load();
