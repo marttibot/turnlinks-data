@@ -24,7 +24,7 @@ The parts of a scroll belong into one folder: unpack them all in the same place.
 
 ## Pages that solve for VC3D
 
-[slabs/](https://github.com/marttibot/turnlinks-data/tree/main/slabs) holds solved parts of scrolls with the solver, for `python tl_vc3d.py --page`: a fibre is saved in VC3D, and two seconds later the corrected sheet is there ([how, and which scrolls](https://github.com/marttibot/turnlinks/blob/main/docs/INSIDE_VC3D.md)). They have no pictures, because VC3D shows the scan. 9 mm from the middle of each prize scroll (PHerc. 125, 211, 1203, 1447 and 1545) are numbered from the scan with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness. Nobody has checked these numbers.
+[slabs/](https://github.com/marttibot/turnlinks-data/tree/main/slabs) holds solved parts of scrolls with the solver, for `python tl_vc3d.py --page`: a fibre is saved in VC3D, and two seconds later the corrected sheet is there ([how, and which scrolls](https://github.com/marttibot/turnlinks/blob/main/docs/INSIDE_VC3D.md)). They have no pictures, because VC3D shows the scan. 9 mm from the middle of each prize scroll (PHerc. 125, 211, 826, 1203, 1218, 1447 and 1545) are numbered from the scan with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness. Nobody has checked these numbers.
 
 ## Whole scrolls to look at
 
