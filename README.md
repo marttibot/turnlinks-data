@@ -37,6 +37,8 @@ Closed windings of ten scrolls of the 2027 Grand Prize, from the lowest to the h
 | PHerc1447 | `PHerc1447_best_windings.zip` (91 MB) | `20250521151220` | 1,920 to 22,960 | 182 mm | 109 | 12,339 cm² | 77 % | 55 % |
 | PHerc1545 | `PHerc1545_best_windings.zip` (66 MB) | `20250821151648` | 1,020 to 20,760 | 185 mm | 94 | 9,885 cm² | 74 % | 38 % |
 
+**An eleventh, PHerc. 800, is here but not evaluated yet:** [`PHerc0800_best_windings_1.zip`](https://github.com/marttibot/turnlinks-data/raw/main/PHerc0800_best_windings_1.zip) and [`_2.zip`](https://github.com/marttibot/turnlinks-data/raw/main/PHerc0800_best_windings_2.zip) (169 MB, unpack both in the same place), 133 closed windings, 21,387 cm², the largest of all, on the scan 20250521135224. It was made like the others, but solved in eight parts that were then joined.
+
 ## A solved scroll in the browser
 
 [The whole of PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/), 1.4 million pieces of sheet, with the solver in the page: place marks, lay any sheet flat, save it for VC3D ([five minutes with it](https://github.com/marttibot/turnlinks/blob/main/docs/WALKTHROUGH.md)). A second page holds [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) with the writing and six other unrollings. The files of these pages are in the branch `gh-pages` of the data repository: the solved problem (`graph.bin`, `pieces.bin`), what other unrollings say about it (`said.bin`), and pictures of the scan. Any web server can serve them.
@@ -65,7 +67,7 @@ It does not have the three windings yet that `PHercParis4_best` has. They come i
 
 ## Where to trace next
 
-[places/](https://github.com/marttibot/turnlinks-data/tree/main/places) lists, for each of five scrolls, the 200 places where these numbers are most in doubt, as points for VC3D, the heaviest first. In each of them one sheet has two numbers over many pieces, so a fibre traced along this sheet tells the program the most ([what this order saves](https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md#which-fibre-first)). All fibres that the team's annotators had traced in these scrolls by 27 December have already been used, in PHerc0332 also the winding numbers that the team has given to 194 of them, and in Scroll 1 also their lines and patches. So these places are still open. For eight whole prize scrolls, PHerc. 125, 211, 257, 358, 813, 826, 1218 and 1447, the 100 heaviest are included; nobody has traced a fibre in them for TurnLinks yet.
+[places/](https://github.com/marttibot/turnlinks-data/tree/main/places) lists, for each of five scrolls, the 200 places where these numbers are most in doubt, as points for VC3D, the heaviest first. In each of them one sheet has two numbers over many pieces, so a fibre traced along this sheet tells the program the most ([what this order saves](https://github.com/marttibot/turnlinks/blob/main/docs/RESULTS.md#which-fibre-first)). All fibres that the team's annotators had traced in these scrolls by 27 December have already been used, in PHerc0332 also the winding numbers that the team has given to 194 of them, and in Scroll 1 also their lines and patches. So these places are still open. For nine whole prize scrolls, PHerc. 125, 211, 257, 358, 800, 813, 826, 1218 and 1447, the 100 heaviest are included; nobody has traced a fibre in them for TurnLinks yet.
 
 ```
 vc_object_ingest --db project.vcobj --author YOU --point-collections PHerc1451.json
