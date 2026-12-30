@@ -45,7 +45,7 @@ Closed windings of ten scrolls of the 2027 Grand Prize, from the lowest to the h
 
 ## Pages that solve for VC3D
 
-[slabs/](https://github.com/marttibot/turnlinks-data/tree/main/slabs) holds solved parts of scrolls with the solver, for `python tl_vc3d.py --page`: you save a fibre in VC3D, and two seconds later the corrected sheet is there ([how, and which scrolls](https://github.com/marttibot/turnlinks/blob/main/docs/INSIDE_VC3D.md)). They have no pictures, because VC3D shows the scan. The middle 9 mm of each prize scroll (all 13) are numbered from the scan, with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness (PHerc. 1447 from the scan alone). Nobody has checked these numbers.
+[slabs/](https://github.com/marttibot/turnlinks-data/tree/main/slabs) holds solved parts of scrolls with the solver, for `python tl_vc3d.py --page`: you save a fibre in VC3D, and two seconds later the corrected sheet is there ([how, and which scrolls](https://github.com/marttibot/turnlinks/blob/main/docs/INSIDE_VC3D.md)). They have no pictures, because VC3D shows the scan. PHerc. 139 has four parts, planes 14,784 to 43,000 of the scan. The middle 9 mm of each prize scroll (all 13) are numbered from the scan, with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness (PHerc. 1447 from the scan alone). Nobody has checked these numbers.
 
 ## Whole scrolls to look at
 
