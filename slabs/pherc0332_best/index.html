@@ -1114,6 +1114,7 @@ if (new URLSearchParams(location.search || "").has("vc3d")) (async () => {
   while (!over) {
     let q; try { q = await (await fetch(`vc3d/next?${me}`, { headers, cache: "no-store" })).json(); if (bad) says(); bad = 0; } catch { if (!bad++) says("src/tl_vc3d.py does not answer. The page keeps asking."); await wait(1000); continue; }
     if (!q.id) continue; const a = { id: q.id }; clearTimeout(later);
+    if (q.what === "reload") { await fetch("vc3d/answer", { method: "POST", headers, body: JSON.stringify({ ...a, answer: true, page: me }) }).catch(() => {}); location.reload(); return; }  // the same address shows another part of the scroll now
     try {
       if (!Object.hasOwn(S.vc3d, q.what)) throw new Error(`this page does not know “${q.what}”`); await free(); busy = working = true; if (q.what === "fibres") from ||= [Int32Array.from(numberOf()), A.first]; a.answer = await S.vc3d[q.what](q.sent || {});
       if (q.what === "fibres") { const r = a.answer; core(r); if (r.came || r.went) sum = !sum ? r : { ...(r.most > sum.most ? r : sum), came: sum.came + r.came, went: sum.went + r.went, seconds: sum.seconds + r.seconds, odd: r.odd || sum.odd }; }
