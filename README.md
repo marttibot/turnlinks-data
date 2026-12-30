@@ -26,17 +26,21 @@ Closed windings of eleven scrolls of the 2027 Grand Prize, from the lowest to th
 
 | Scroll | File | Scan | Planes, from the lowest to the highest winding | Height | Closed windings | Surface | On a detected sheet | Trust 90 % or more |
 |---|---|---|---|---|---|---|---|---|
-| PHerc0125 | `PHerc0125_best_windings_1.zip` and `_2.zip`, `..._trust.zip` (107 MB) | `20250821151825` | 1,740 to 20,720 | 178 mm | 101 | 14,934 cm² | 74 % | 46 % |
+| PHerc0125 | `PHerc0125_best_windings_1.zip` and `_2.zip`, `..._trust.zip` (111 MB) | `20250821151825` | 1,740 to 20,720 | 178 mm | 101 | 14,934 cm² | 74 % | 46 % |
 | PHerc0211 | `PHerc0211_best_windings.zip` (66 MB) | `20250821151803` | 1,020 to 19,000 | 168 mm | 86 | 10,255 cm² | 71 % | 36 % |
 | PHerc0257 | `PHerc0257_best_windings.zip` (73 MB) | `20250821151750` | 1,940 to 17,720 | 148 mm | 92 | 10,481 cm² | 62 % | 19 % |
 | PHerc0358 | `PHerc0358_best_windings.zip` (74 MB) | `20250821151737` | 1,140 to 14,060 | 121 mm | 117 | 10,977 cm² | 65 % | 26 % |
 | PHerc0800 | `PHerc0800_best_windings_1.zip` and `_2.zip` (169 MB) | `20250521135224` | 2,000 to 22,400 | 176 mm | 133 | 21,387 cm² | 67 % | 37 % |
 | PHerc0813 | `PHerc0813_best_windings.zip` (75 MB) | `20250821151723` | 1,980 to 16,720 | 138 mm | 96 | 10,913 cm² | 70 % | 27 % |
-| PHerc0826 | `PHerc0826_best_windings.zip`, `..._trust.zip` (51 MB) | `20250821151701` | 1,400 to 16,900 | 145 mm | 79 | 7,019 cm² | 73 % | 44 % |
+| PHerc0826 | `PHerc0826_best_windings.zip`, `..._trust.zip` (53 MB) | `20250821151701` | 1,400 to 16,900 | 145 mm | 79 | 7,019 cm² | 73 % | 44 % |
 | PHerc1203 | `PHerc1203_best_windings.zip` (74 MB) | `20250820131727` | 1,020 to 18,480 | 163 mm | 92 | 10,905 cm² | 72 % | 36 % |
 | PHerc1218 | `PHerc1218_best_windings.zip` (69 MB) | `20250521120456` | 1,520 to 22,140 | 178 mm | 76 | 8,811 cm² | 72 % | 34 % |
 | PHerc1447 | `PHerc1447_best_windings.zip` (91 MB) | `20250521151220` | 1,920 to 22,960 | 182 mm | 109 | 12,339 cm² | 77 % | 55 % |
 | PHerc1545 | `PHerc1545_best_windings.zip` (66 MB) | `20250821151648` | 1,020 to 20,760 | 185 mm | 94 | 9,885 cm² | 74 % | 38 % |
+
+**Laid flat, to look at and to look for ink.** In the files above a row is one plane of the scan, so where a scroll was squeezed, lengths are wrong: by 8 to 20 % (the median of every scroll). [The release `flat`](https://github.com/marttibot/turnlinks/releases/tag/flat) holds each of these 1,075 windings once more on flat paper, with lengths right to 1 or 2 %, and without the slits that go across a winding where its columns begin anew ([what was done](https://github.com/marttibot/turnlinks/blob/main/docs/SURFACES.md#flat)): `https://github.com/marttibot/turnlinks/releases/download/flat/PHerc0125_flat.zip` and so on, 75 to 273 MB each, 1.4 GB in all. They are the same `tifxyz` folders, for VC3D, for `vc_render_tifxyz` or for an ink model. The sheets are the same, too, so they are followed no better than in the files above. GitHub's machines have made them, and [do it for your own windings](https://github.com/marttibot/turnlinks/blob/main/docs/SURFACES.md#flat), too.
+
+*If you train an ink model:* in the [3D Ink Detection Prize](https://scrollprize.org/prizes) the highest third of every scan is reserved, and nothing from it may be used for training. `z.tif` says how high a place lies.
 
 ## A solved scroll in the browser
 
@@ -44,7 +48,7 @@ Closed windings of eleven scrolls of the 2027 Grand Prize, from the lowest to th
 
 ## Pages that solve for VC3D
 
-[slabs/](https://github.com/marttibot/turnlinks-data/tree/main/slabs) holds solved parts of scrolls with the solver, for `python tl_vc3d.py --page`: you save a fibre in VC3D, and two seconds later the corrected sheet is there ([how, and which scrolls](https://github.com/marttibot/turnlinks/blob/main/docs/INSIDE_VC3D.md)). They have no pictures, because VC3D shows the scan. PHerc. 139 has four parts, planes 14,784 to 43,000 of the scan. The middle 9 mm of each prize scroll (all 13) are numbered from the scan, with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness (PHerc. 1447 from the scan alone). Nobody has checked these numbers.
+[slabs/](https://github.com/marttibot/turnlinks-data/tree/main/slabs) holds solved parts of scrolls with the solver, for `python tl_vc3d.py --page`: you save a fibre in VC3D, and two seconds later the corrected sheet is there ([how, and which scrolls](https://github.com/marttibot/turnlinks/blob/main/docs/INSIDE_VC3D.md)). They have no pictures, because VC3D shows the scan. PHerc. 139 has four parts, planes 14,784 to 43,000 of the scan. **Eleven of the prize scrolls are there from end to end,** in 134 parts: [`slabs/parts.json`](https://github.com/marttibot/turnlinks-data/blob/main/slabs/parts.json) lists them, and they lie as zip files in the [release `parts`](https://github.com/marttibot/turnlinks/releases/tag/parts) of the program (18 to 70 MB each; `tl_vc3d.py` fetches what it needs). They count like our closed windings, with the innermost one as number 1. The middle 9 mm of each prize scroll (all 13) are numbered from the scan, with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness (PHerc. 1447 from the scan alone). Nobody has checked these numbers.
 
 ## Whole scrolls to look at
 
