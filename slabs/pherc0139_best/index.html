@@ -305,7 +305,7 @@ let S = {
 };
 // The solver in the page itself: live.wasm (web/live_wasm.cpp) and the solved problem (web/export_live.py). MIT licence.
 // The same rules as in src/tl_live.py.
-const LAYER = 24, SURE = 100, LIGHT = 12, LINK = 4, PULL = 24000, HEIGHT = 2.2, CATCH = 3, BESIDE = 17, SWITCH = 6, WIDE = 8, RUNG = 4, APART = 64;
+const LAYER = 24, SURE = 100, LIGHT = 12, LINK = 4, PULL = 24000, HEIGHT = 2.2, CATCH = A.um > 5 ? 3 : HEIGHT, BESIDE = 17, SWITCH = 6, WIDE = 8, RUNG = 4, APART = 64;
 let X_, Q, layerOf;  // the program, the pieces of sheet, and which of them lie in every layer
 const gunzip = b => new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 async function unpack(name, every = 1e4) {  // a file packed with gzip. A connection that breaks off, or brings less than 1 MB in 10 s, is given up, and a new one goes on from there; after a few of them it is the line of this computer
