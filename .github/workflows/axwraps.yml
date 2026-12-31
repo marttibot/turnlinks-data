@@ -1,0 +1,94 @@
+name: AxWraps' unrolling of PHerc. 332, corrected with the traced fibres
+
+# AxWraps 1.2.0 by axquiles (https://github.com/axquiles/AxWraps, CC BY-NC 4.0) is an automatic unrolling. TurnLinks corrects its winding numbers with the 306 fibres that the annotators
+# of the Vesuvius Challenge have traced in this scroll, the links between them, and the winding numbers that the team has given to 194 of them. It comes back in two ways: as closed windings
+# laid onto AxWraps' surfaces, and as AxWraps' own surfaces, no vertex moved, only with other numbers where the fibres say so. The files go to the branch axwraps, and from there to main
+# when somebody has looked at them.
+on:
+  push:
+    branches: [axwraps]
+    paths: [.github/workflows/axwraps.yml]
+
+permissions:
+  contents: write
+
+env:
+  AXWRAPS: https://github.com/axquiles/AxWraps/releases/download/v1.2.0/PHerc0332_sheets.zip
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+
+jobs:
+  corrected:
+    name: Corrected with all fibres
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: marttibot/turnlinks
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: The solved scroll, AxWraps' surfaces, and the store with the traced fibres
+        run: |
+          python turnlinks.py unpack PHerc0332 $DATA/PHerc0332_solved_{1,2,3}.zip
+          python .github/correct.py --fetch "$AXWRAPS" other
+          python .github/correct.py --find other "" AxWraps "" configs/PHerc0332.json | tee -a "$GITHUB_ENV"
+          python .github/correct.py --fibres team team PHerc0332 | tee -a "$GITHUB_ENV"
+      - name: Corrected
+        run: python src/eval/remake_0332.py PHerc0332 "AxWraps=$FOLDER" out --every "$GIVEN" --threads 4 --mem 11
+      - name: What it has done along the fibres that were given
+        run: |
+          python src/eval/traced.py out "$GIVEN"
+          python src/eval/traced.py out "$GIVEN" --numbers
+          python src/eval/along.py out "$GIVEN" "AxWraps=$FOLDER" windings=out/onto/windings renumbered=out/renumbered
+          python -c "import json; print({k: v for k, v in json.load(open('out/onto/surfaces.json')).items() if k != 'by_turn'})"
+      - name: Into files of less than 100 MB
+        run: |
+          python - <<'END'
+          import os, zipfile
+          said = """PHerc. 332: AxWraps' automatic unrolling, corrected with traced fibres by TurnLinks
+
+          The surfaces: AxWraps 1.2.0 by axquiles, https://github.com/axquiles/AxWraps (CC BY-NC 4.0).
+          What was changed (31 December 2026): the winding numbers, by TurnLinks, https://github.com/marttibot/turnlinks, with the 306 fibres that the annotators of the Vesuvius Challenge have
+          traced in this scroll, the links between them, and the winding numbers that the team has given to 194 of them.
+            windings/    one closed surface for every winding, laid onto AxWraps' surfaces wherever it has the sheet
+            renumbered/  AxWraps' own surfaces. No vertex has moved. Where the fibres say so, a winding has another number, and where the number changes within a winding, it is cut there and ends
+                         1 mm before. w+012b is a second piece of winding 12, w+012_gap a part of our closed winding where AxWraps has none. renumbered.csv lists all pieces.
+          These are automatic results with mistakes. All fibres went in, also those that the team holds back for its benchmark: do not score them there.
+          Scan, surface prediction and fibres: Vesuvius Challenge open data (CC BY-NC 4.0). Licence of these files: CC BY-NC 4.0.
+          """.replace("\n          ", "\n")
+          os.makedirs("packed")
+          for way, more in ("windings", "surfaces.json"), ("renumbered", "renumbered.csv"):
+              root = "out/onto/windings" if way == "windings" else "out/renumbered"
+              names, parts, size = sorted(n for n in os.listdir(root) if os.path.isdir(f"{root}/{n}")), [[]], 0
+              for n in names:
+                  own = sum(os.path.getsize(f"{root}/{n}/{f}") for f in os.listdir(f"{root}/{n}"))
+                  if size + own > 88e6:
+                      parts.append([])
+                      size = 0
+                  parts[-1].append(n)
+                  size += own
+              for k, part in enumerate(parts, 1):
+                  end = f"_{k}" if len(parts) > 1 else ""
+                  with zipfile.ZipFile(f"packed/PHerc0332_axwraps_{way}{end}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+                      z.writestr("PHerc0332_axwraps/SOURCE.txt", said)
+                      z.write(f"{os.path.dirname(root) if way == 'windings' else root}/{more}", f"PHerc0332_axwraps/{more}")
+                      for n in part:
+                          for f in sorted(os.listdir(f"{root}/{n}")):
+                              z.write(f"{root}/{n}/{f}", f"PHerc0332_axwraps/{way}/{n}/{f}")
+          END
+          ls -l packed
+      - uses: actions/checkout@v7
+        with:
+          path: page
+          filter: blob:none
+          sparse-checkout: .github
+          sparse-checkout-cone-mode: false
+      - name: Onto the branch axwraps
+        run: |
+          mv packed/*.zip page && cd page && git add --sparse PHerc0332_axwraps_*.zip
+          git -c user.name=marttibot -c user.email=marttibot@users.noreply.github.com commit -qm "AxWraps' unrolling of PHerc. 332, corrected with all traced fibres"
+          git push origin HEAD:refs/heads/axwraps
